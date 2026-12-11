@@ -31,7 +31,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
 .btn.sm{min-height:34px;padding:5px 11px;font-size:13px}
 .card{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--pan2);color:var(--mute);white-space:nowrap}
-.tag.s2,.tag.bad{background:#ff547026;color:#ff9aab}.tag.s1{background:#ffd84d1f;color:var(--sun)}.tag.ok{background:#3ee6c124;color:var(--mint)}
+.tag.s2,.tag.bad{background:#ff547026;color:#ff9aab}.tag.s1{background:#ffd84d1f;color:var(--sun)}.tag.ok{background:#3ee6c124;color:var(--mint)}.tag.low{background:#ffd84d24;color:#ffd84d}.tag.low b{font-weight:800;margin-left:2px}
 .tipbox{position:fixed;z-index:50;max-width:300px;background:#f4f1f8;color:#17131f;font-size:13px;line-height:1.45;padding:8px 11px;border-radius:10px;box-shadow:0 10px 30px #000a;pointer-events:none;white-space:pre-line}
 .tipbox[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -436,7 +436,7 @@ const TIERNAME={pf:'Advanced',int:'Intermediate',bas:'Basic'};
 const DEF={ldThresh:0.8,mapThresh:0.8,ldMargin:40,mapMargin:40,fastMs:100,slowMs:500,relaxSafe:true,scaleMode:'anchor',
   alarmSec:3,alarmVol:0.8,alarmRepeat:false,alarmType:'ld-random',
   s1Min:30,s1Max:50,s2Min:15,s2Max:30,stage2Below:29,flagOverMin:90,
-  sessionLen:30,earlyMin:29,exitGraceSec:15,newDayH:3,readExp:true,readParty:true,readBuffs:true,readChar:true,buffThresh:0.65,doorAlarm:true,whRemind:true,doneSound:true,timerVol:0.6,buffRemind:true,buffCheckLeft:29,buffCheckAt:1780,countdown:true,cdVol:0.25,warnSound:true,lastParty:null,tab:'history',range:'7d',world:'quanah',rulesBy:{},app:'ld',qwEnd:'2027-03-09',paceOnH:1,expChar:null,roadPlan:null,roadH:null};
+  sessionLen:30,earlyMin:29,ldFarmOnly:true,exitGraceSec:15,newDayH:3,readExp:true,readParty:true,readBuffs:true,readChar:true,buffThresh:0.65,doorAlarm:true,whRemind:true,doneSound:true,timerVol:0.6,buffRemind:true,buffCheckLeft:29,buffCheckAt:1780,countdown:true,cdVol:0.25,warnSound:true,lastParty:null,tab:'history',range:'7d',world:'quanah',rulesBy:{},app:'ld',qwEnd:'2027-03-09',paceOnH:1,expChar:null,roadPlan:null,roadH:null};
 
 /* ---------- storage ---------- */
 let db=null;
@@ -583,6 +583,7 @@ function scoreMap(f,fw,fh){const c=db.calib,o={};
     return hi<0?unk:hi-lo+1<=Math.max(3,gw*0.4)?pre+'1':pre+'2'}
   if(o.adv2||o.adv3)return pick();
   return undefined}
+function farmingNow(now){if(active)return true;const l=db.sessions[db.sessions.length-1];return!!(l&&l.end&&now-l.end<30000)}
 function scoreLD(f,fw,fh){let best=null;for(const t of db.calib.ld){const r=checkTpl(f,fw,fh,t,S.ldMargin);scores[t.id]=r;if(!best||r.score>best.score)best=r}return best}
 
 function process(f){
@@ -590,7 +591,8 @@ function process(f){
   fW=fw;fH=fh;lastFrameT=Date.now();
   const t0=performance.now(),now=Date.now();
   if(t0-lastMapT>=500){lastMapT=t0;const m=scoreMap(f,fw,fh);if(testMode)mapNow=m;else updateRun(m,now)}
-  const best=scoreLD(f,fw,fh);ldScore=best?best.score:null;
+  let best=scoreLD(f,fw,fh);ldScore=best?best.score:null;
+  if(best&&!testMode&&S.ldFarmOnly&&!ldActive&&!farmingNow(now))best=null,ldStreak=0;   // not farming: an LD can't come, so a look-alike window (upgrades, cubes) is ignored
   if(best){const hit=best.score>=S.ldThresh;if(hit){ldStreak++;ldSeen=now}else ldStreak=0;
     if(!ldActive&&ldStreak>=2)ldStart(best,now);else if(ldActive&&!hit&&now-ldSeen>3000)ldEnd()}
   hudTick(f,fw,fh,now);
@@ -838,11 +840,42 @@ function buffFind1(cy,b){const p=buffPrep(b),W=cy.g.w,H=cy.g.h,img=cy.gray;if(W<
 // Find those countdowns, then match only what's left of each icon: edges (so the map behind it doesn't matter) plus color.
 const DIM_TH=0.38,DIM_GAP=0.08;
 function dil4(M,W,H){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;o[k]=M[k]||(x>0&&M[k-1])||(x<W-1&&M[k+1])||(y>0&&M[k-W])||(y<H-1&&M[k+W])?1:0}return o}
+// The countdown font: yellow digits with a darker yellow edge and a black outline. Each digit is compared on a 5x7 grid.
+const CDT={"0":[0.447,0.656,0.957,0.72,0.554,1.0,0.831,0.386,0.831,1.0,1.0,0.522,0.0,0.667,1.0,1.0,0.522,0.0,0.703,1.0,1.0,0.522,0.0,0.667,1.0,0.995,0.808,0.531,0.844,0.993,0.455,0.972,1.0,0.991,0.628,0.631],"1":[0.065,0.694,1.0,1.0,0.91,0.578,0.918,1.0,1.0,1.0,0.012,0.121,0.602,1.0,1.0,0.024,0.0,0.393,1.0,1.0,0.0,0.0,0.393,1.0,1.0,0.0,0.0,0.393,1.0,1.0,0.0,0.0,0.311,0.945,0.838,0.445],"2":[0.492,0.566,0.886,0.526,0.253,0.492,0.5,0.5,0.827,0.847,0.0,0.0,0.0,0.664,0.855,0.0,0.0,0.39,0.983,0.559,0.07,0.629,1.0,0.559,0.028,0.612,0.971,0.88,0.49,0.124,0.992,1.0,1.0,1.0,0.967,0.568],"3":[0.464,0.54,0.882,0.507,0.5,0.464,0.5,0.53,0.861,1.0,0.0,0.0,0.08,0.799,1.0,0.632,0.986,1.0,1.0,1.0,0.0,0.0,0.093,0.854,1.0,0.464,0.5,0.516,0.806,1.0,0.964,1.0,1.0,1.0,0.648,0.508],"4":[0.087,0.021,0.596,0.985,0.341,0.006,0.295,0.977,0.985,0.341,0.119,0.818,1.0,0.985,0.341,0.463,0.981,1.0,0.989,0.416,1.0,1.0,1.0,1.0,0.897,0.385,0.385,0.633,0.991,0.594,0.039,0.0,0.202,0.9,0.329,0.642],"5":[0.66,1.0,1.0,0.976,0.667,1.0,0.976,0.544,0.5,0.381,1.0,0.964,0.136,0.0,0.0,1.0,1.0,1.0,0.952,0.529,0.0,0.0,0.092,0.787,0.94,0.5,0.5,0.5,0.799,0.94,1.0,1.0,1.0,0.976,0.565,0.527],"6":[0.178,0.489,0.759,0.944,0.5,0.944,0.867,0.522,0.5,0.278,1.0,0.7,0.022,0.0,0.0,1.0,1.0,1.0,0.944,0.5,1.0,0.7,0.022,0.667,1.0,1.0,0.833,0.5,0.833,1.0,0.622,0.989,1.0,0.985,0.589,0.643],"7":[1.0,1.0,1.0,1.0,1.0,0.5,0.5,0.5,0.938,1.0,0.0,0.0,0.0,0.875,1.0,0.0,0.0,0.0,0.875,1.0,0.0,0.0,0.25,0.938,0.687,0.0,0.0,0.5,1.0,0.375,0.0,0.0,0.5,1.0,0.375,0.571],"8":[0.286,0.514,0.915,0.643,0.5,0.786,0.857,0.5,0.857,1.0,0.786,0.785,0.5,0.785,1.0,0.501,1.0,1.0,1.0,0.714,0.786,0.971,0.47,0.843,1.0,1.0,0.833,0.5,0.809,1.0,0.33,0.957,1.0,1.0,0.714,0.626],"9":[0.407,0.667,0.926,0.556,0.222,1.0,0.833,0.5,0.833,1.0,1.0,0.667,0.0,0.667,1.0,1.0,0.833,0.704,1.0,1.0,0.0,0.167,0.5,0.833,1.0,0.222,0.5,0.5,0.833,1.0,1.0,1.0,1.0,0.944,0.222,0.643]};
+function cdGlyph(lab,w,p){const pw=p.x1-p.x0,ph=p.y1-p.y0,f=new Float32Array(35);
+  for(let j=0;j<7;j++)for(let i=0;i<5;i++){const ya=j*ph/7,yb=(j+1)*ph/7,xa=i*pw/5,xb=(i+1)*pw/5;let s=0,a=0;
+    for(let y=Math.floor(ya);y<Math.ceil(yb);y++){const oy=Math.min(y+1,yb)-Math.max(y,ya);if(oy<=0)continue;
+      for(let x=Math.floor(xa);x<Math.ceil(xb);x++){const ox=Math.min(x+1,xb)-Math.max(x,xa);if(ox<=0)continue;s+=(lab[(p.y0+y)*w+p.x0+x]===p.id?1:0)*ox*oy;a+=ox*oy}}
+    f[j*5+i]=s/a}
+  const ar=pw/ph;let b1=1e9,b2=1e9,d=-1;
+  for(const k in CDT){const t=CDT[k];let q=8*(ar-t[35])**2;for(let i=0;i<35;i++)q+=(f[i]-t[i])**2;if(q<b1){b2=b1;b1=q;d=+k}else if(q<b2)b2=q}
+  return{d:b1<=1.6&&b2-b1>=1?d:-1,q:b1}}   // only sure digits: a blurry one counts as unread
+// the numbers inside one yellow text box: [{x0,y0,x1,y1,s (seconds left, or null), exact, txt}]
+function cdNumbers(A,W,H,b){const x0=Math.max(0,b.x0-3),y0=Math.max(0,b.y0-3),x1=Math.min(W,b.x1+3),y1=Math.min(H,b.y1+3),w=x1-x0,h=y1-y0,n=w*h,M=new Uint8Array(n),lab=new Int32Array(n),P=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y0+y)*W+x0+x)*4,r=A[i],g=A[i+1],bl=A[i+2];if(r>=88&&g>=80&&bl<=80&&r-bl>=72&&Math.abs(r-g)<=56)M[y*w+x]=1}
+  let id=0;for(let j=0;j<n;j++)if(M[j]&&!lab[j]){id++;const st=[j],px=[];lab[j]=id;let a0=w,b0=h,a1=-1,b1=-1;
+    while(st.length){const c=st.pop(),x=c%w,y=(c/w)|0;px.push(c);if(x<a0)a0=x;if(x>a1)a1=x;if(y<b0)b0=y;if(y>b1)b1=y;
+      if(x>0&&M[c-1]&&!lab[c-1]){lab[c-1]=id;st.push(c-1)}if(x<w-1&&M[c+1]&&!lab[c+1]){lab[c+1]=id;st.push(c+1)}
+      if(y>0&&M[c-w]&&!lab[c-w]){lab[c-w]=id;st.push(c-w)}if(y<h-1&&M[c+w]&&!lab[c+w]){lab[c+w]=id;st.push(c+w)}}
+    P.push({id,x0:a0,y0:b0,x1:a1+1,y1:b1+1,px})}
+  const D=[],dots=[];for(const p of P){const pw=p.x1-p.x0,ph=p.y1-p.y0;if(ph>=9&&ph<=16&&pw>=3&&pw<=11){Object.assign(p,cdGlyph(lab,w,p));D.push(p)}else if(pw>=2&&ph>=2&&pw<=3&&ph<=3)dots.push(p)}
+  D.sort((a,c)=>a.x0-c.x0);const nums=[];let cur=null;
+  for(const p of D){if(cur){const l=cur.g[cur.g.length-1],gap=p.x0-l.x1;
+      if(gap<=4){cur.g.push(p);continue}
+      if(gap<=11&&cur.colon<0&&dots.some(d=>d.x0>=l.x1-1&&d.x1<=p.x0+1&&(d.y0+d.y1)/2>Math.min(l.y0,p.y0)&&(d.y0+d.y1)/2<Math.max(l.y1,p.y1))){cur.colon=cur.g.length;cur.g.push(p);continue}}
+    cur={g:[p],colon:-1};nums.push(cur)}
+  const out=[];for(const c of nums){const g=c.g,mi=c.colon<0?[]:g.slice(0,c.colon),se=c.colon<0?g:g.slice(c.colon);
+    if(se.length<1||se.length>2||mi.length>2||(c.colon>=0&&se.length!==2))continue;
+    let s=null,exact=g.every(p=>p.d>=0);const txt=(mi.length?mi.map(p=>p.d<0?'?':p.d).join('')+':':'')+se.map(p=>p.d<0?'?':p.d).join('');
+    if(!mi.some(p=>p.d<0)){const m=mi.reduce((a,p)=>a*10+p.d,0),sd=se.map(p=>Math.max(0,p.d)),sec=sd.reduce((a,v)=>a*10+v,0);if(sec<60)s=m*60+sec}   // an unread seconds digit counts as 0 (never more time than shown)
+    const bx={x0:x0+Math.min(...g.map(p=>p.x0)),y0:y0+Math.min(...g.map(p=>p.y0)),x1:x0+Math.max(...g.map(p=>p.x1)),y1:y0+Math.max(...g.map(p=>p.y1)),s,exact:exact&&s!=null,txt,px:[]};
+    for(const p of g)for(const c2 of p.px)bx.px.push((y0+((c2/w)|0))*W+x0+c2%w);out.push(bx)}
+  return out}
 function textSlots(rgba,W,H){const n=W*H,Y=new Uint8Array(n),D=new Uint8Array(n);let ny=0;
   for(let j=0,i=0;j<n;j++,i+=4){const r=rgba[i],g=rgba[i+1],b=rgba[i+2];if(r>190&&g>160&&b<100&&r-b>110){Y[j]=1;ny++}if(r<70&&g<70&&b<70)D[j]=1}
   if(ny<20)return null;
   const nearY=dil4(dil4(Y,W,H),W,H),T=new Uint8Array(n);for(let j=0;j<n;j++)T[j]=Y[j]||(D[j]&&nearY[j])?1:0;
-  const TM=dil4(T,W,H),lab=new Int32Array(n),bx=[];let id=0;
+  const lab=new Int32Array(n),bx=[];let id=0;
   for(let j=0;j<n;j++)if(Y[j]&&!lab[j]){id++;let x0=W,y0=H,x1=-1,y1=-1;const st=[j];lab[j]=id;
     while(st.length){const c=st.pop(),x=c%W,y=(c/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;if(Y[k]&&!lab[k]){lab[k]=id;st.push(k)}}}
@@ -851,7 +884,11 @@ function textSlots(rgba,W,H){const n=W*H,Y=new Uint8Array(n),D=new Uint8Array(n)
   for(const b of bx){let hit=false;for(const l of L){if(b[0]-l[2]<=7&&((b[1]>=l[1]-3&&b[3]<=l[3]+3)||Math.min(b[3],l[3])-Math.max(b[1],l[1])>=0.5*Math.min(b[3]-b[1],l[3]-l[1]))){l[0]=Math.min(l[0],b[0]);l[1]=Math.min(l[1],b[1]);l[2]=Math.max(l[2],b[2]);l[3]=Math.max(l[3],b[3]);hit=true;break}}if(!hit)L.push(b.slice())}
   const slots=[];for(const[x0,y0,x1,y1]of L){const h=y1-y0;if(h<10||h>22||x1-x0<8)continue;
     let ring=0,dk=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const k=y*W+x;if(nearY[k]&&!Y[k]){ring++;if(D[k])dk++}}
-    if(ring&&dk/ring>=0.35)slots.push({x0,y0,x1,y1})}   // the countdown has a dark outline all around it
+    if(!(ring&&dk/ring>=0.35))continue;   // the countdown has a dark outline all around it
+    const nb=cdNumbers(rgba,W,H,{x0,y0,x1,y1});   // countdowns on icons side by side can touch: one slot per number
+    if(!nb.length){slots.push({x0,y0,x1,y1,s:null});continue}
+    for(const q of nb){for(const k of q.px)T[k]=1;if(slots.some(o=>Math.abs(o.x0-q.x0)<=2&&Math.abs(o.y0-q.y0)<=2))continue;slots.push({x0:q.x0,y0:q.y0,x1:q.x1,y1:q.y1,s:q.s,exact:q.exact,txt:q.txt})}}
+  const TM=dil4(T,W,H);
   return slots.length?{TM,slots}:null}
 function boxMean(a,v,w,h){const t=new Float32Array(w*h),tc=new Float32Array(w*h),o=new Float32Array(w*h);   // 5x5 mean of the valid pixels, edges repeated
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;for(let d=-2;d<=2;d++){const xx=x+d<0?0:x+d>=w?w-1:x+d,k=y*w+xx;s+=a[k]*v[k];c+=v[k]}t[y*w+x]=s;tc[y*w+x]=c}
@@ -879,8 +916,8 @@ function dimFind1(cy,b){const p=buffPrep(b),d=dimPrep(b,p);return cy.R.map(R=>{c
 function buffResolve(cy,res){const L=db.calib.buffs;
   if(cy.R){const cand={};
     cy.R.forEach((_,j)=>{let top=null,s1=-2,s2=-2;for(const b of L){const v=cy.dim[b.id]&&cy.dim[b.id][j];if(!v)continue;if(v.s>s1){s2=s1;s1=v.s;top={b,v}}else if(v.s>s2)s2=v.s}
-      if(top&&s1>=DIM_TH&&s1-s2>=DIM_GAP&&(!cand[top.b.id]||cand[top.b.id].s<s1))cand[top.b.id]=top.v});   // a countdown icon is the buff that fits it best, by a clear gap
-    for(const b of L){const c=cand[b.id],r=res[b.id];if(c&&!(r&&r.score>=S.buffThresh)){const p=buffPrep(b);res[b.id]={score:c.s,x:cy.g.x+c.x,y:cy.g.y+c.y,w:p.w,h:p.h,dim:true}}}}
+      if(top&&s1>=DIM_TH&&s1-s2>=DIM_GAP&&(!cand[top.b.id]||cand[top.b.id].s<s1))cand[top.b.id]=Object.assign({j},top.v)});   // a countdown icon is the buff that fits it best, by a clear gap
+    for(const b of L){const c=cand[b.id],r=res[b.id];if(c&&!(r&&r.score>=S.buffThresh)){const p=buffPrep(b);res[b.id]={score:c.s,x:cy.g.x+c.x,y:cy.g.y+c.y,w:p.w,h:p.h,dim:true,j:c.j}}}}
   // one icon is only one buff: if two buffs found the same icon, the better match keeps it
   const on=[];for(const b of L){const r=res[b.id];if(!r||r.x==null)continue;const th=r.dim?DIM_TH:S.buffThresh;if(r.score>=th)on.push({r,q:(r.score-th)/(1-th)})}
   on.sort((a,b)=>b.q-a.q);const kept=[];
@@ -892,7 +929,7 @@ function buffTick(f,fw,fh,now){const c=db.calib;if(!S.readBuffs||!c.buffArea||!c
   if(active&&!testMode&&tStart(active)!=null&&!active.buffChecked&&!active.pendingCheck&&S.buffRemind&&now-tStart(active)>=(S.sessionLen*60-S.buffCheckAt)*1000&&now-tStart(active)<(S.sessionLen*60-S.buffCheckAt+120)*1000&&!ldActive&&now-ldStartT>=45000){active.pendingCheck=true;if(!bcyc){lastBuffT=now;bcyc=buffCycleStart(f,fw,fh);return}}
   if(!bcyc){if(now-lastBuffT<10000)return;lastBuffT=now;bcyc=buffCycleStart(f,fw,fh);return}
   const b=c.buffs[bcyc.i];if(b){bcyc.res[b.id]=buffFind(bcyc,b);if(bcyc.R)bcyc.dim[b.id]=dimFind(bcyc,b)}
-  if(++bcyc.i>=c.buffs.length){const res=bcyc.res;buffResolve(bcyc,res);bcyc=null;applyBuffs(res,now)}}
+  if(++bcyc.i>=c.buffs.length){const res=bcyc.res,cy=bcyc;buffResolve(cy,res);bcyc=null;applyBuffs(res,now,cy)}}
 // Door pot (Aurelia's Elixir): watched the whole run, because dying in Quanah World costs you.
 let doorMiss=0;
 function doorCheck(){const g=(db.calib.buffs||[]).find(b=>b.guard),h=H.door;
@@ -900,13 +937,41 @@ function doorCheck(){const g=(db.calib.buffs||[]).find(b=>b.guard),h=H.door;
   if(buffOn[g.id]){doorMiss=0;active.doorSeen=true;if(h&&h.on){h.on=false;renderWarn()}return}
   if(ldActive||Date.now()-ldStartT<45000||blackSince||(H.frames&&H.frames.on))return;   // don't trust a covered or broken capture
   if(++doorMiss>=2){setH('door',true,[active.doorSeen?'Your door pot (Aurelia\'s Elixir) ran out!':'No door pot (Aurelia\'s Elixir) on!']);active.doorWarn=true;save()}}
-// A buff never runs out straight from bright: it shows the dim yellow countdown first (still there at 3:52 left).
-// So a bright buff that vanishes is covered (inventory or another window): it counts as on for up to 3 minutes.
-const BUFF_HOLD=3*MIN,bLast={};
-function applyBuffs(res,now){
-  for(const b of db.calib.buffs){const r=res[b.id];if(r)scores['b:'+b.id]=r;const on=!!(r&&!r.lost&&(r.dim||r.score>=S.buffThresh)),L=bLast[b.id]=bLast[b.id]||{};
-    if(on){if(r.dim)L.dim=now;else L.bright=now;buffOn[b.id]=true}
-    else{const hid=!!(L.bright&&!(L.dim>L.bright)&&now-L.bright<BUFF_HOLD);buffOn[b.id]=hid;if(r)r.hid=hid}}
+// A buff never runs out straight from bright: the yellow countdown shows up first, and in this game it starts at
+// 9:59. So one bright look means the buff surely has that long left: it counts as on for that long, even when
+// it gets hard to see (inventory over it, or the see-through countdown icon). The countdown numbers say exactly when
+// it ends. It learns where your countdown starts (cdAt) and how long each buff lasts (dur, for "about 23m left").
+const CD_LOCK0=599000,bLast={};   // 9:59
+const cdLock=b=>b.cdAt>=60?b.cdAt*1000:CD_LOCK0;
+function slIn(cy,sl,bx,pad){const cx=cy.g.x+(sl.x0+sl.x1)/2,cc=cy.g.y+(sl.y0+sl.y1)/2;return cx>=bx.x-pad&&cx<bx.x+bx.w+pad&&cc>=bx.y-pad&&cc<bx.y+bx.h+pad}
+function applyBuffs(res,now,cy){const BL=db.calib.buffs,R=cy&&cy.R?cy.R:[],used=new Set(),st={};let learn=false;
+  for(const b of BL){const r=res[b.id];let k=null;   // right now: bright, on a countdown, or not found
+    if(r&&!r.lost&&r.x!=null&&(r.dim||r.score>=S.buffThresh)){
+      if(r.dim)k={cd:r.j!=null?r.j:R.findIndex(q=>slIn(cy,q.sl,r,0))};
+      else{const j=R.findIndex(q=>q.sl.s!=null&&slIn(cy,q.sl,r,0));k=j>=0?{cd:j}:{bright:true}}   // a "bright" match with numbers on it is running out
+      if(k.cd!=null&&k.cd>=0)used.add(k.cd);else if(k.cd!=null)k={dim:true}}
+    st[b.id]=k}
+  for(const b of BL){if(st[b.id])continue;const L=bLast[b.id];if(!L||!L.pos||now-L.posT>16*MIN)continue;   // not found: its countdown is likely where its icon was
+    const j=R.findIndex((q,i)=>!used.has(i)&&q.sl.s!=null&&slIn(cy,q.sl,L.pos,4));if(j<0)continue;
+    if(L.end&&Math.abs(now+R[j].sl.s*1000-L.end)>20000)continue;   // those numbers don't fit this buff: another icon moved there
+    const dj=o=>cy.dim&&cy.dim[o.id]&&cy.dim[o.id][j]?cy.dim[o.id][j].s:-2,mine=dj(b);if(BL.some(o=>o!==b&&dj(o)>=DIM_TH&&dj(o)-mine>=0.25))continue;   // that icon clearly looks like another buff
+    used.add(j);st[b.id]={cd:j,pos:true};const sl=R[j].sl,o=res[b.id]||{score:0};
+    res[b.id]=Object.assign(o,{x:L.pos.x,y:L.pos.y,w:L.pos.w,h:L.pos.h,dim:true,lost:false,pos:true,j})}
+  for(const b of BL){const r=res[b.id],k=st[b.id],L=bLast[b.id]=bLast[b.id]||{},was=buffOn[b.id];if(r)scores['b:'+b.id]=r;let seen=false,sl=null;
+    if(k&&k.bright){seen=true;
+      if((L.cdT&&now-L.cdT<45000)||(was===false&&L.offT&&now-L.offT<60000)){L.fresh=now;L.end=0;L.pend=null}   // bright again right after its countdown or running out: used again
+      L.bright=now;L.pos={x:r.x,y:r.y,w:r.w,h:r.h};L.posT=now}
+    else if(k&&(k.cd!=null||k.dim)){sl=k.cd!=null?R[k.cd].sl:null;seen=!(L.end&&now>L.end+15000);   // past its known end: that countdown is another buff's
+      if(seen){L.cdT=now;L.posT=now;if(!k.pos&&r)L.pos={x:r.x,y:r.y,w:r.w,h:r.h};
+        if(sl&&sl.s!=null){const e=now+sl.s*1000,p=L.pend;
+          if(p&&Math.abs(e-p.e)<=4000&&now-p.t<=40000){L.end=e;   // two readings agree
+            if(L.bright&&p.t-L.bright<=25000&&p.x&&sl.exact&&p.s>(b.cdAt||0)&&p.s<=30*60){b.cdAt=p.s;learn=true}   // the first number after bright = where the countdown starts
+            if(L.fresh&&sl.exact){const d=Math.round((e-L.fresh)/1000);if(d>=120&&d<=4*3600&&d>(b.dur||0)){b.dur=d;learn=true}}}
+          L.pend={e,t:now,s:sl.s,x:sl.exact}}}}
+    const until=Math.max(L.bright?L.bright+cdLock(b):0,L.end||0),on=seen||now<until+3000;
+    if(was&&!on)L.offT=now;buffOn[b.id]=on;
+    if(r){r.hid=on&&!seen;r.left=L.end&&L.end>now?L.end-now:null;r.cdTxt=sl&&sl.txt||null;r.estLeft=!r.left&&L.fresh&&b.dur?L.fresh+b.dur*1000-now:null;r.sure=on&&!seen?until-now:null}}
+  if(learn)save();
   doorCheck();
   if(viewOn())renderScores();
   if(!active||testMode)return;
@@ -1197,7 +1262,7 @@ function renderRun(a){
     h+=`<span class="tag ${miss.length?'bad':'ok'}" data-tip="${esc(`${mss(S.buffCheckAt)} check: `+(miss.length?'missing '+miss.join(', '):'all buffs on'))}">${esc(mss(S.buffCheckAt))} ${miss.length?'✗':'✓'}</span>`}
   if(!BL.length)h+='<span class="small">No buff icons set up</span>';
   else if(!seen||!pipe)h+='<span class="small">Shows while capturing</span>';
-  else h+=BL.map(b=>{const on=buffOn[b.id];return`<span class="tag ${on?'ok':b.remind||b.guard?'bad':''}" data-tip="${esc(b.name+(on?' is on':' is off')+(b.guard?' (watched all run)':b.remind?'':' (tracked only, no reminder)'))}">${on?'✓':'✗'} ${esc(b.name)}</span>`}).join('');
+  else h+=BL.map(b=>{const on=buffOn[b.id],L=bLast[b.id]||{},left=on&&L.end>Date.now()?L.end-Date.now():0;return`<span class="tag ${left?'low':on?'ok':b.remind||b.guard?'bad':''}" data-tip="${esc(b.name+(on?(left?' is running out: '+mmss(left)+' left (read from the game)':' is on'):' is off')+(b.guard?' (watched all run)':b.remind?'':' (tracked only, no reminder)'))}">${on?'✓':'✗'} ${esc(b.name)}${left?' <b class="num">'+mmss(left)+'</b>':''}</span>`}).join('');
   if($('#rBuffs').innerHTML!==h)$('#rBuffs').innerHTML=h;
   $('#rXin').textContent=r&&r.expStart!=null?+(+r.expStart).toFixed(3)+'%':'-';
   $('#rXnow').textContent=r&&hud.exp!=null?fmtX(hud.exp):'-';
@@ -1278,7 +1343,7 @@ const HINT={ld:'Box the LD popup at its spawn spot: the dark "LIE DETECTOR" titl
   exp:'Box the whole EXP bar line at the very bottom, from the left edge to the right edge (where the yellow fill grows).',party:'Box the pink HP bars in your party list, all rows plus room for one more row.',buff:'Box ONE buff icon (just the square, about 36 px). Name it in its card after.',char:'Box the "Lv.281 Name" text at the bottom left.',buffArea:'Box the whole top-right area where your buff icons can show up (all rows).'};
 function freeze(){if(mode==='image'){frozen=true;return true}const f=pipe==='frames'?latest:pipe==='video'?video:null;const[w,h]=dims(f);if(!w){toast('No picture yet. Start a capture or a clip first.');return false}
   snapC.width=w;snapC.height=h;snapX.drawImage(f,0,0);frozen=true;if(mode==='video')video.pause();snapScores();return true}
-function snapScores(){if(!snapC.width)return;const w=snapC.width,h=snapC.height,m=scoreMap(snapC,w,h);if(mode==='image')mapNow=m;scoreLD(snapC,w,h);hud.exp=readExp(snapC,w,h);hud.expSrc='bar';snapExpOcr();hud.party=readParty(snapC,w,h);if(db.calib.buffArea&&(db.calib.buffs||[]).length){const cy=buffCycleStart(snapC,w,h);if(cy){for(const b of db.calib.buffs){cy.res[b.id]=buffFind(cy,b);if(cy.R)cy.dim[b.id]=dimFind(cy,b)}buffResolve(cy,cy.res);applyBuffs(cy.res,Date.now())}}fW=snapC.width;fH=snapC.height;renderScores();drawView(snapC)}
+function snapScores(){if(!snapC.width)return;const w=snapC.width,h=snapC.height,m=scoreMap(snapC,w,h);if(mode==='image')mapNow=m;scoreLD(snapC,w,h);hud.exp=readExp(snapC,w,h);hud.expSrc='bar';snapExpOcr();hud.party=readParty(snapC,w,h);if(db.calib.buffArea&&(db.calib.buffs||[]).length){const cy=buffCycleStart(snapC,w,h);if(cy){for(const b of db.calib.buffs){cy.res[b.id]=buffFind(cy,b);if(cy.R)cy.dim[b.id]=dimFind(cy,b)}buffResolve(cy,cy.res);for(const k in bLast)delete bLast[k];applyBuffs(cy.res,Date.now(),cy)}}fW=snapC.width;fH=snapC.height;renderScores();drawView(snapC)}
 function drawView(src){
   const[fw,fh]=dims(src);if(!fw)return;$('#vmsg').hidden=true;
   const W=view.parentElement.clientWidth;if(!W)return;const dpr=Math.min(2,devicePixelRatio||1),H=Math.round(W*fh/fw);
@@ -1346,7 +1411,7 @@ function renderScores(){
   for(const b of c.buffs||[]){const r=scores['b:'+b.id],sv=r?r.score:null,w=sv==null?0:Math.max(0,sv)*100;
     items.push(`<div class="sc"><div class="row"><input class="mini w" data-bn="${esc(b.id)}" value="${esc(b.name)}" aria-label="Buff name"><button class="x" data-rm="buff:${esc(b.id)}" aria-label="Remove">×</button></div>
     <div class="row"><img src="${b.img}" alt="" style="height:42px">${b.guard?`<span class="k" data-tip="Watched the whole run. Turn the alarm off in Settings, Door Pot Alarm.">Watched All Run</span>`:`<label class="k"><input type="checkbox" data-br="${esc(b.id)}"${b.remind?' checked':''}> Remind Me</label>`}</div>
-    <div class="bar"><i class="${buffOn[b.id]?'hit':''}" style="width:${w}%"></i><b style="left:${S.buffThresh*100}%"></b></div><div class="row k"><span>${sv==null?'Not checked yet':buffOn[b.id]?(r.hid?'On (hidden by a window, it was just there)':r.dim?'On, running out ('+sv.toFixed(2)+')':'On ('+sv.toFixed(2)+')'):r.lost?'Off (that icon fits another buff better)':'Off ('+sv.toFixed(2)+')'}</span><span>Needs ${S.buffThresh}</span></div></div>`)}
+    <div class="bar"><i class="${buffOn[b.id]?'hit':''}" style="width:${w}%"></i><b style="left:${S.buffThresh*100}%"></b></div><div class="row k"><span>${sv==null?'Not checked yet':buffOn[b.id]?(r.hid?'On, not seen now (sure for '+mmss(Math.max(0,r.sure||0))+' more)':r.dim?'On, running out'+(r.left?': '+mmss(r.left)+' left':r.cdTxt?' ('+esc(r.cdTxt)+')':''):'On ('+sv.toFixed(2)+')'+(r.estLeft>0?', about '+Math.ceil(r.estLeft/MIN)+'m left':'')):r.lost?'Off (that icon fits another buff better)':'Off ('+sv.toFixed(2)+')'}</span><span>Needs ${S.buffThresh}</span></div></div>`)}
   $('#scores').innerHTML=items.join('');
 }
 $('#scores').onchange=e=>{const el=e.target,L=db.calib.buffs||[];if(el.dataset.bn){const b=L.find(x=>x.id===el.dataset.bn);if(b){b.name=el.value.trim()||b.name;save(true);renderAll()}}
@@ -1691,7 +1756,8 @@ const SETS=[
     F('readExp','Read EXP','bool',{tip:'Reads EXP % from the length of the yellow EXP bar, only inside Proving Fields.'}),
     F('readParty','Detect Party Size','bool',{tip:'Counts the pink HP bars in your party list.'}),
     F('readChar','Read Name and Level','bool',{tip:'Reads "Lv.281 Name" at the bottom left at the start of each run and after a level up. Uses a text reader that loads from the internet once.'})]],
-  ['Detection',[F('ldThresh','LD Match','num',{min:0.5,max:0.99,step:0.01,tip:'How close the popup must match to alarm (0 to 1).'}),
+  ['Detection',[F('ldFarmOnly','LD Only While Farming','bool',{tip:'The LD alarm only goes off during a run (and 30 s after it ends). Windows that look like the LD popup in town, like upgrades, are ignored.'}),
+    F('ldThresh','LD Match','num',{min:0.5,max:0.99,step:0.01,tip:'How close the popup must match to alarm (0 to 1).'}),
     F('ldMargin','LD Search Area','num',{min:0,max:120,step:2,u:'px',tip:'How far around its spawn spot to look for the popup.'}),
     F('mapThresh','Map Match','num',{min:0.4,max:0.99,step:0.01,tip:'How close the map name must match (0 to 1).'}),
     F('fastMs','Fast Scan','num',{min:50,max:1000,step:10,u:'ms',tip:'Time between checks when an LD can happen.'}),
@@ -1773,7 +1839,7 @@ let tick=0;setInterval(()=>{const a=analyze();renderTop();renderNext(a);renderRu
   if(active&&mday(Date.now())!==mday(active.start))splitAtReset(Date.now());
   healthTick()},1000);
 $('#worldSel').value=S.world;renderSettings();showTab(S.tab||'history');showApp(S.app);renderTargets();renderAll();
-window.LDW={readTimeLeft,tStart,get scores(){return scores},get hud(){return hud},parseExpText,noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance,get voices(){return {VOICE,REMV,LOOTV}},S,charConfirm};
+window.LDW={readTimeLeft,tStart,get scores(){return scores},get hud(){return hud},parseExpText,noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance,get voices(){return {VOICE,REMV,LOOTV}},S,charConfirm,cdNumbers,textSlots,applyBuffs,bLast,buffOn,buffCycleStart,buffFind,dimFind,buffResolve};
 }
 </script>
 </body>

@@ -556,6 +556,10 @@ const MTIERS=[['pf','d3','adv','pf'],['pfI','d3I','int','int'],['pfB','d3B','bas
 // Every map name starts with "Proving Fields:" (the Entrance too), so the full pattern can match the wrong map.
 // The word after it (Basic / Intermediate / Advanced) decides. Cut from the starter pattern: the word starts 116 px in.
 const WORD_OFF=116;
+let entrN=0;   // reads in a row that say "Proving Fields: Entrance"
+function prefixOf(t){if(!t||!t.starter||t.w<=WORD_OFF+8)return null;if(t._PF)return t._PF;const G=gray(t),o=new Uint8Array(WORD_OFF*t.h);
+  for(let y=0;y<t.h;y++)for(let x=0;x<WORD_OFF;x++)o[y*WORD_OFF+x]=G[y*t.w+x];
+  return t._PF={x:t.x,y:t.y,w:WORD_OFF,h:t.h,fw:t.fw,fh:t.fh,anchor:t.anchor,g:b64e(o)}}
 function wordOf(t){if(!t||!t.starter||t.w<=WORD_OFF+8)return null;if(t._W)return t._W;const G=gray(t),w=t.w-WORD_OFF,o=new Uint8Array(w*t.h);
   for(let y=0;y<t.h;y++)for(let x=0;x<w;x++)o[y*w+x]=G[y*t.w+x+WORD_OFF];
   return t._W={x:t.x+WORD_OFF,y:t.y,w,h:t.h,fw:t.fw,fh:t.fh,anchor:t.anchor,g:b64e(o)}}
@@ -568,7 +572,9 @@ function scoreMap(f,fw,fh){const c=db.calib,o={};
   if(B&&B.p.score>=0.6&&wordOf(c[B.T[0]])){const gp=geom(c[B.T[0]],fw,fh);let W=null;   // decide on the word after "Proving Fields:"
     for(const T of MTIERS){const wt=wordOf(c[T[0]]);if(!wt)continue;const g=geom(wt,fw,fh),gt=geom(c[T[0]],fw,fh);g.x+=B.p.x-gp.x+(gt.x-gp.x);g.y+=B.p.y-gp.y+(gt.y-gp.y);
       const r=checkTpl(f,fw,fh,wt,3,g);scores['w:'+T[0]]=r;if(!W||r.score>W.r.score)W={T,r}}
-    if(W)B={T:W.T,p:{...B.p,score:W.r.score}}}
+    const pt=prefixOf(c[B.T[0]]);if(pt&&W){const g=geom(pt,fw,fh);g.x+=B.p.x-gp.x;g.y+=B.p.y-gp.y;const pr=checkTpl(f,fw,fh,pt,3,g);scores.pre=pr;
+      if(pr.score>=0.8&&W.r.score<0.7)entrN++;else entrN=0}else entrN=0;
+    if(W)B={T:W.T,p:{...B.p,score:W.r.score}}}else entrN=0;
   if(B){const[tk,dk,pre,unk]=B.T,p=B.p;scores.pfBest=tk;scores.pfMap=p;
     if(active&&!testMode&&p.score>=S.mapThresh){pfHist.push(p.score);if(pfHist.length>30)pfHist.shift()}if(p.score<S.mapThresh)return null;if(!c[dk])return unk;
     const gp=geom(c[tk],fw,fh),gd=geom(c[dk],fw,fh);gd.x+=p.x-gp.x;gd.y+=p.y-gp.y;const r=checkTpl(f,fw,fh,c[dk],3,gd);scores.d3=r;if(r.score>=0.9)return pre+'3';
@@ -669,13 +675,12 @@ function tallyMap(m,now){const a=active,mt=a.mt=a.mt||{};if(a.mapT!=null&&a.mapK
 function updateRun(m,now){
   if(m===undefined){mapNow=undefined;return}
   if(m){mapSeen=now;mapNow=m;
-    if(!active&&tlGone)return;   // left by Time Left: wait for it to show again
     if(!active){const last=db.sessions[db.sessions.length-1];
       if(last&&last.end&&!last.cut&&inW(last)&&mapTier(last.map)===mapTier(m)&&now-last.end<3*MIN&&last.end-dStart(last)<(S.sessionLen+1)*MIN){last.end=null;active=last}
       else{missSince={};pfHist=[];uiMissSince=0;expFix=null;expOcrT=0;doorMiss=0;lastBuffT=-1e9;runCountdown();active={id:uid(),w:S.world,start:now,end:null,map:m,partial:now-capStart<8000,party:S.lastParty,buffs:null,expStart:null,expEnd:null,note:''};db.sessions.push(active)}
       save();renderAll()}
     active.last=now;tallyMap(m,now);if(mday(now)!==mday(active.start))splitAtReset(now)}
-  else{mapNow=null;if(active&&now-mapSeen>S.exitGraceSec*1000)leaveRun()}
+  else{mapNow=null;if(active&&(entrN>=2||now-mapSeen>S.exitGraceSec*1000)){if(entrN>=2)slog('Entrance: run ended');leaveRun()}}   // the Entrance ends it right away
 }
 function leaveRun(){if(!active)return;if(!active.doneSnd&&!testMode&&S.doneSound)alarm.done();endRun()}
 function splitAtReset(now){const k=mday(now),o=active;if(!o||mday(o.start)===k)return;o.end=k;o.cut=true;
@@ -782,13 +787,7 @@ function readTimeLeft(f,fw,fh){if(fw!==1920||fh!==1080)return null;const g=geom(
     let b1=-2,b2=-2,bd=-1;for(const t of T){let s=0;for(let i=0;i<c.length;i++)s+=c[i]*t.v[i];s/=n;if(s>b1){if(t.d!==bd)b2=b1;b1=s;bd=t.d}else if(s>b2&&t.d!==bd)b2=s}
     if(b1<0.8||b1-b2<0.04)return null;dg.push(bd)}
   const sec=dg[2]*10+dg[3],left=(dg[0]*10+dg[1])*60+sec;return sec>59||left>S.sessionLen*60?null:left}
-// Time Left only shows inside Proving Fields: once it was read in a run, it being gone for a while means you left.
-let tlGone=0;
-function tlTick(f,fw,fh,now){const r=active;if(testMode||now-tlT<3000)return;
-  if(!r){if(tlGone){tlT=now;if(readTimeLeft(f,fw,fh)!=null)tlGone=0}return}   // after a Time Left end: a new run starts once it shows again
-  if(ldActive||now-ldStartT<30000){if(r._tlLast)r._tlLast=now;return}tlT=now;const left=readTimeLeft(f,fw,fh);
-  if(left==null){r._tlMiss=(r._tlMiss||0)+1;if(r._tlOk>=2&&r._tlMiss>=4&&now-r._tlLast>S.exitGraceSec*1000){slog('Time Left gone: run ended');tlGone=now;leaveRun()}return}
-  r._tlOk=(r._tlOk||0)+1;r._tlLast=now;r._tlMiss=0;
+function tlTick(f,fw,fh,now){const r=active;if(!r||testMode||ldActive||now-ldStartT<30000||now-tlT<3000)return;tlT=now;const left=readTimeLeft(f,fw,fh);if(left==null)return;
   const t0=now-(S.sessionLen*60-left)*1000-500,k=r._clk=r._clk||[];k.push(t0);if(k.length>5)k.shift();   // a countdown shows the second rounded up: aim for the middle of it
   const near=k.filter(x=>Math.abs(x-t0)<2500);if(near.length>=2){const c=near.sort((a,b)=>a-b)[near.length>>1];if(r.clock==null||Math.abs(r.clock-c)>1500){r.clock=Math.round(c);save()}}}
 function whTick(now){const r=active,t0=r&&tStart(r);if(!r||testMode||t0==null||r.whDone||!S.whRemind||ldActive)return;
@@ -989,12 +988,15 @@ function frRetry(){const d=Math.min(15000,1000*2**FR.retry++);setTimeout(()=>{if
 setInterval(()=>frSend({t:'ping',c:Date.now()}),30000);
 function frMsg(m){
   if(m.t==='pong'){const rtt=Date.now()-m.c;if(rtt<=FR.best){FR.best=rtt;FR.offset=m.s-(m.c+rtt/2)}return}
-  if(m.t==='welcome'){if(FR.code)frSend({t:'join',code:FR.code});else frSend({t:'create',title:frName()+"'s farm",desc:"Timer follows the host's game (Maple Watch)",public:false,template:frTemplate(),watch:true});return}
-  if(m.t==='joined'){FR.code=m.code;try{sessionStorage.setItem('mw.room',m.code)}catch(e){}FR.sig='';if(!FR.copied){FR.copied=true;frCopy()}return}
+  if(m.t==='welcome'){if(FR.code)frSend({t:'join',code:FR.code});else frCreate();return}
+  if(m.t==='joined'){FR.code=m.code;try{sessionStorage.setItem('mw.room',m.code)}catch(e){}FR.sig='';
+    const old=!/^W-/.test(m.code)?'Your room server is still the old version. Put the new server.py on it, run lobby, then open the room again.':null;
+    if(!FR.copied){FR.copied=true;frCopy(old)}else if(old)toast(old);return}
   if(m.t==='room'){FR.room=m.room;renderFarm();frTick(true);return}
   if(m.t==='left'){if(m.reason)toast(m.reason);frStop(false);return}
-  if(m.t==='error'){if(m.code==='nocode'){toast('That farm room is gone.');frStop(false)}else if(m.msg)toast(m.msg)}}
-function frCopy(){const c=FR.code;if(!c)return;const ok=()=>toast('Invite link for '+c+' copied. Send it to your friends.');
+  if(m.t==='error'){if(m.code==='nocode'&&FR.want){FR.code=null;FR.copied=false;frCreate();toast('The room server restarted, so your room is gone. Making a new one…')}else if(m.msg)toast(m.msg)}}
+function frCreate(){frSend({t:'create',title:frName()+"'s farm",desc:"Timer follows the host's game (Maple Watch)",public:false,template:frTemplate(),watch:true})}
+function frCopy(note){const c=FR.code;if(!c)return;const ok=()=>toast(note||'Invite link for '+c+' copied. Send it to your friends.');
   try{navigator.clipboard.writeText(frLink(c)).then(ok,()=>toast('Room '+c+' is open. Click the code to copy the link.'))}catch(e){toast('Room '+c+' is open.')}}
 function frStart(){FR.want=true;FR.code=null;FR.copied=false;FR.room=null;frConnect();renderFarm()}
 function frStop(close=true){if(close&&FR.room)frSend({t:'wclose'});FR.want=false;FR.code=null;FR.room=null;try{sessionStorage.removeItem('mw.room')}catch(e){}

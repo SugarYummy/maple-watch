@@ -164,6 +164,13 @@ details.howto b{color:var(--ink)}
 .cchip{display:flex;align-items:center;gap:8px;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:14px;min-height:40px}
 .cchip.on{border-color:var(--mint)}.cchip small{color:var(--mute);font-weight:600}
 .xset{display:flex;flex-wrap:wrap;gap:14px}.xset input{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
+.seg{display:inline-flex;background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;vertical-align:middle}
+.seg button{background:none;border:0;border-radius:7px;padding:5px 12px;font-weight:800;font-size:13px;color:var(--mute);cursor:pointer;min-height:30px}
+.seg button.on{background:var(--ink);color:var(--bg)}.seg[hidden]{display:none}
+.trackpop{position:fixed;right:18px;bottom:18px;z-index:18;width:min(380px,calc(100vw - 36px));box-shadow:0 12px 40px #000c;border-color:var(--mint)}.trackpop[hidden]{display:none}
+.tp-h{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.tp-h b{font-size:16px}.tp-m{display:flex;gap:12px;align-items:center;margin:8px 0 4px}
+.tp-m img{width:56px;height:56px;object-fit:contain;border-radius:10px;background:var(--pan2)}.tp-w{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+#xWorld{width:auto;max-width:none;min-height:36px;padding-right:26px}
 .addchar{margin-bottom:14px}.addchar[hidden]{display:none}.addchar input{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px}
 .xhero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
 .who{display:flex;gap:14px;align-items:center}
@@ -369,8 +376,9 @@ details.howto b{color:var(--ink)}
   </div>
   <div class="card addchar" id="addChar" hidden>
     <h3>Add Character</h3>
-    <div class="toolbar" style="justify-content:flex-start;margin:10px 0 0"><input id="acName" placeholder="Name" maxlength="13" aria-label="Character name"><input type="number" id="acLevel" min="200" max="300" placeholder="Level" style="width:90px" aria-label="Level"><input type="number" id="acPct" min="0" max="99.999" step="0.001" placeholder="%" style="width:90px" aria-label="Percent"><button class="btn sm primary" id="acSave">Add</button><button class="btn sm" id="acCancel">Cancel</button></div>
-    <p class="hint">Level and % are optional. It also searches the NA and EU rankings for the name.</p>
+    <div class="seg" id="acWorld" role="group" aria-label="World" style="margin-top:10px"><button type="button" data-w="main" class="on">Main World</button><button type="button" data-w="challenger">Challenger World</button><button type="button" data-w="quanah">Quanah World</button></div>
+    <div class="toolbar" style="justify-content:flex-start;margin:10px 0 0"><input id="acName" placeholder="Name" maxlength="13" aria-label="Character name"><div class="seg" id="acReg" role="group" aria-label="Region" data-tip="Which rankings to look the name up in."><button type="button" data-reg="na" class="on">NA</button><button type="button" data-reg="eu">EU</button></div><input type="number" id="acLevel" min="200" max="300" placeholder="Level" style="width:90px" aria-label="Level"><input type="number" id="acPct" min="0" max="99.999" step="0.001" placeholder="%" style="width:90px" aria-label="Percent"><button class="btn sm primary" id="acSave">Add</button><button class="btn sm" id="acCancel">Cancel</button></div>
+    <p class="hint" id="acHint"></p>
   </div>
   <section class="xhero">
     <article class="card" id="xChar"></article>
@@ -386,6 +394,7 @@ details.howto b{color:var(--ink)}
 </div>
 </main>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" hidden>Undo</button></div>
+<div class="card trackpop" id="trackPop" role="dialog" aria-label="Track character" hidden></div>
 <div class="tipbox" id="tipbox" hidden></div>
 <video id="vid" playsinline muted hidden></video>
 
@@ -628,15 +637,16 @@ function ocrCanvas(f,r){const k=4,c=document.createElement('canvas');c.width=r.w
   let br=0;for(let j=0;j<n;j++)if(g[j]>th)br++;const tb=br<n/2;
   for(let i=0,j=0;j<n;i+=4,j++){const t=tb?g[j]>th:g[j]<=th;d[i]=d[i+1]=d[i+2]=t?0:255;d[i+3]=255}x.putImageData(id,0,0);return c}
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1].toLowerCase()===b[j-1].toLowerCase()?0:1));p=t}}return d[b.length]}
-function snapName(n){if(!n)return n;let best=null,bd=9;for(const k of Object.keys(db.chars||{})){const d=lev(n,k);if(d<bd){bd=d;best=k}}return best&&(bd<=2||(k=>k.length>=4&&k.toLowerCase().endsWith(n.toLowerCase()))(best))?best:n}
+function snapName(n){if(!n)return n;let best=null,bd=9;for(const k of Object.keys(db.chars||{}).concat(Object.values(db.charSkip||{}))){const d=lev(n,k);if(d<bd){bd=d;best=k}}return best&&(bd<=2||(k=>k.length>=4&&k.toLowerCase().endsWith(n.toLowerCase()))(best))?best:n}
 function charTick(f,fw,fh,now){const r=active;if(!S.readChar||!db.calib.char||charBusy)return;
-  const want=testMode?now-charT>6000:!!(r&&(!r.char||(r.lvl||0)!==(r.lvlCk||0))&&(r.charTries||0)<6&&now-charT>=4000&&now-r.start>=2500);if(!want)return;
+  const idleIv=hud.char&&(db.chars[hud.char.name]||(db.charSkip||{})[hud.char.name.toLowerCase()])?60000:20000;  // outside a run: check who's on screen now and then
+  const want=testMode?now-charT>6000:!!((askVerify&&now-charT>=3000)||(r?(!r.char||(r.lvl||0)!==(r.lvlCk||0))&&(r.charTries||0)<6&&now-charT>=4000&&now-r.start>=2500:mode==='screen'&&now-charT>=idleIv));if(!want)return;
+  const expNow=!r&&S.readExp&&db.calib.exp?readExp(f,fw,fh):null;
   charT=now;charBusy=true;if(r&&!testMode)r.charTries=(r.charTries||0)+1;const c=ocrCanvas(f,hudBox(db.calib.char,fw,fh));
   getTess().then(w=>w.recognize(c)).then(res=>{const t=(res.data.text||'').trim(),m=t.match(/[LI1l]?[vV]\s*[.,:]?\s*(\d{2,3})\s*(.*)$/);hud.charTxt=t||'(nothing read)';
     const nm=m?snapName(m[2].replace(/[^A-Za-z0-9]/g,'').slice(0,13)):'';
-    if(m&&+m[1]>=1&&+m[1]<=300&&nm.length>=2){const L=+m[1];hud.char={name:nm,level:L};
-      if(r&&!testMode&&r===active){if(!r.char){r.char=nm;r.levelStart=L}r.level=L;r.lvlCk=r.lvl||0;r.charTries=0;const ch=ensureChar(nm);ch.seen=now;rankLookup(nm);
-        for(const x of db.lds)if(x.sid===r.id&&!x.char)x.char=nm;save();renderAll()}}})
+    if(m&&+m[1]>=1&&+m[1]<=300&&nm.length>=2){const L=+m[1];hud.char={name:nm,level:L};if(!testMode)noteChar(nm,L,r?hud.exp:expNow);
+      if(r&&!testMode&&r===active){if(!r.char){r.char=nm;r.levelStart=L}r.level=L;r.lvlCk=r.lvl||0;r.charTries=0;        for(const x of db.lds)if(x.sid===r.id&&!x.char)x.char=nm;save();renderAll()}}})
   .catch(e=>{hud.charTxt='Text reader error: '+e.message}).finally(()=>{charBusy=false;if(viewOn())renderScores()})}
 
 /* ---------- HUD readers: EXP bar length + party HP bars (pixel math, no OCR) ---------- */
@@ -1121,11 +1131,11 @@ const lvTxt=(L,p)=>L==null?'-':L>=300?'Lv.300':`Lv.${L} · ${(+p).toFixed(2)}%`;
 const RANK_API='https://maplewordle-account.hanayuki.workers.dev/maple';
 db.chars=db.chars||{};db.checkins=db.checkins||[];db.plans=db.plans||[];
 for(const k of Object.keys(db.chars)){const c=db.chars[k];if(!c||typeof c!=='object'){delete db.chars[k];continue}c.name=c.name||k}
-function ensureChar(n){if(!n)return null;if(!db.chars[n])db.chars[n]={name:n,added:Date.now()};return db.chars[n]}
+function ensureChar(n){if(!n)return null;if(!db.chars[n])db.chars[n]={name:n,added:Date.now(),wtype:null};return db.chars[n]}
 function charList(){return Object.values(db.chars).filter(c=>c&&c.name).sort((a,b)=>(lastT(b.name)||b.added||0)-(lastT(a.name)||a.added||0))}
 function points(n){const P=[];
   for(const r of db.sessions)if(r.char===n&&r.level&&r.expEnd!=null)P.push({t:r.end??r.last??r.start,level:r.level,pct:r.expEnd,src:'Run'});
-  for(const c of db.checkins)if(c.char===n)P.push({t:c.t,level:c.level,pct:c.pct,src:c.src==='rank'?'Rankings':'Manual',id:c.id});
+  for(const c of db.checkins)if(c.char===n)P.push({t:c.t,level:c.level,pct:c.pct,src:c.src==='rank'?'Rankings':c.src==='screen'?'Screen':'Manual',id:c.id});
   return P.sort((a,b)=>a.t-b.t)}
 function curPoint(n){const P=points(n);let p=P[P.length-1]||null;
   if(active&&active.char===n&&hud.exp!=null&&hud.char&&hud.char.name===n)p={t:Date.now(),level:active.level||hud.char.level,pct:hud.exp,src:'Live'};return p}
@@ -1159,23 +1169,56 @@ function hrsBetween(a,b,R){if(!R||!R.base||a==null||b==null)return null;const sg
 // EXP position after farming h hours from a
 function advance(a,h,R){let pos=a;while(h>1e-9){const L=lvOf(pos).level;if(L>=300)return CUM[100];const end=CUM[L-199],rate=R.base*2*lvMult(L,R.mob),need=(end-pos)/rate;if(need>=h)return pos+h*rate;h-=need;pos=end}return pos}
 function isQuanah(n){return db.sessions.some(r=>r.char===n)||!!(hud.char&&hud.char.name===n&&mapNow)}
+// world type: main (ranked, NA/EU) / challenger / quanah (temporary worlds: no rankings, you type the level)
+const WTN={main:'Main World',challenger:'Challenger World',quanah:'Quanah World'},wtOf=c=>c&&c.wtype||'main';
+for(const c of Object.values(db.chars))if(!c.wtype)c.wtype=isQuanah(c.name)?'quanah':'main';
+/* ---------- "Track this character?": asked once per new name on screen; Yes/No is remembered ---------- */
+db.charSkip=db.charSkip||{};   // lowercased name -> name, for characters you said No to (or removed)
+const askSeen={};let askQ=[],asking=null,askVerify=null;
+function noteChar(nm,L,pct){if(!nm)return;
+  if(db.chars[nm]){db.chars[nm].seen=Date.now();return}
+  if(db.charSkip[nm.toLowerCase()]||asking&&asking.name===nm||askQ.some(q=>q.name===nm))return;
+  askSeen[nm]=(askSeen[nm]||0)+1;if(askSeen[nm]<2){askVerify=nm;return}   // same name read twice before asking, so a misread doesn't pop up
+  askVerify=null;askQ.push({name:nm,level:L,pct:pct??null,inPF:!!mapNow});pumpAsk()}
+async function pumpAsk(){if(asking||!askQ.length)return;const a=asking=askQ.shift();a.state='search';renderAsk();
+  const pos=posOf(a.level,a.pct??0),found=[];
+  for(const region of['na','eu']){try{const r=await fetch(`${RANK_API}?region=${region}&name=${encodeURIComponent(a.name)}`);if(!r.ok&&r.status!==404)a.down=true;if(r.ok){const d=await r.json().catch(()=>null);
+    // rankings can be up to a day behind: the ranked level can be up to 2 below what's on screen, never above
+    if(d&&d.name&&d.name.toLowerCase()===a.name.toLowerCase()&&d.level<=a.level&&d.level>=a.level-2)found.push({...d,region})}}catch(e){a.down=true}}
+  if(asking!==a)return;
+  const gap=d=>{const p=d.exp!=null&&d.level>=200&&d.level<300?posOf(d.level,d.exp/needAt(d.level)*100):posOf(d.level,0);return pos!=null&&p!=null?Math.abs(pos-p):a.level-d.level};
+  found.sort((x,y)=>gap(x)-gap(y)||(x.region==='na'?-1:1));   // closest to your screen's level and %, NA first on a tie
+  a.match=found[0]||null;a.state=a.match?'found':'world';renderAsk()}
+function renderAsk(){const el=$('#trackPop'),a=asking;if(!a){el.hidden=true;return}el.hidden=false;
+  const head=`<div class="tp-h"><b>Track ${esc(a.name)} in EXP?</b><span class="small">On your screen: Lv.${a.level}${a.pct!=null?' · '+a.pct.toFixed(2)+'%':''}</span></div>`;let body;
+  if(a.state==='search')body=`<p class="small">Looking ${esc(a.name)} up in the NA and EU rankings…</p><div class="btnrow"><button class="btn sm" data-ask="no">No</button></div>`;
+  else if(a.state==='found'){const m=a.match;body=`<div class="tp-m">${m.img?`<img src="${esc(m.img)}" alt="" referrerpolicy="no-referrer">`:''}<div><b>${esc(m.job||'Found')}</b><div class="small">${esc(m.world||'Main World')} (${m.region.toUpperCase()}) · ranked Lv.${m.level}</div></div></div>
+    <div class="btnrow"><button class="btn sm primary" data-ask="yes">Yes, Track</button><button class="btn sm" data-ask="notme" data-tip="Same name, but not your character.">Not Mine</button><button class="btn sm" data-ask="no">No</button></div>`}
+  else{const ws=[['quanah','Quanah World'],['challenger','Challenger World'],['main:na','Main World (NA)'],['main:eu','Main World (EU)']];
+    body=`<p class="small">${a.match===null?(a.down&&!a.found0?'Couldn\'t reach the rankings right now. ':'Not found on the NA or EU rankings. '):''}Which world is it in?${a.inPF?' You\'re in Proving Fields, so probably Quanah World.':''}</p>
+    <div class="tp-w">${ws.map(([k,l])=>`<button class="btn sm${a.inPF&&k==='quanah'?' primary':''}" data-ask="w:${k}">${l}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn sm" data-ask="no">No, Don't Track</button></div>`}
+  el.innerHTML=head+body}
+function askDone(){asking=null;renderAsk();setTimeout(pumpAsk,300)}
 const rankTried={};
-async function rankLookup(n,force){const c=db.chars[n];if(!c||c.rankBusy)return;if(!force&&(rankTried[n]||(c.rankAt&&Date.now()-c.rankAt<6*3600000)))return;rankTried[n]=1;c.rankBusy=true;c.rankErr='';renderExp();
-  const res=[];let reached=false,down=false;
-  for(const region of['na','eu']){try{const r=await fetch(`${RANK_API}?region=${region}&name=${encodeURIComponent(n)}`);reached=true;
+async function rankLookup(n,force){const c=db.chars[n];if(!c||c.rankBusy||wtOf(c)!=='main')return;if(!force&&(rankTried[n]||(c.rankAt&&Date.now()-c.rankAt<6*3600000)))return;rankTried[n]=1;c.rankBusy=true;c.rankErr='';renderExp();
+  const res=[];let reached=false,down=false,reg=c.regionPref||'na';
+  for(const region of[reg]){try{const r=await fetch(`${RANK_API}?region=${region}&name=${encodeURIComponent(n)}`);reached=true;
     if(r.ok){const d=await r.json().catch(()=>null);if(d&&d.name&&d.name.toLowerCase()===n.toLowerCase())res.push({...d,region})}else if(r.status!==404)down=true}catch(e){}}
   c.rankBusy=false;
   if(!reached){c.rankErr='Couldn\'t reach the rankings from this page.';renderExp();return}
   // only a clean "not found" (404) means unranked; any other error means the rankings are down, so change nothing
   if(!res.length&&down){c.rankErr='The MapleStory rankings aren\'t answering right now. Try again later.';renderExp();return}
-  c.rankAt=Date.now();const cp=curPoint(n);
-  if(res.length){const best=res.sort((a,b)=>Math.abs((a.level||0)-((cp&&cp.level)||0))-Math.abs((b.level||0)-((cp&&cp.level)||0)))[0];
+  c.rankAt=Date.now();
+  if(c.region&&c.region!==reg)db.checkins=db.checkins.filter(x=>!(x.char===n&&x.src==='rank'));  // drop check-ins that came from the other region
+  const cp=curPoint(n);
+  if(res.length){const best=res[0];
     Object.assign(c,{region:best.region,world:best.world||'',job:best.job||'',img:best.img||'',ranked:true,quanah:false,rankLevel:best.level||null});
     const L=best.level;if(L>=200&&L<300&&best.exp!=null){const p=best.exp/needAt(L)*100;
       // GMS rankings update once a day (about 16:00 UTC), so date the check-in to the last update, not now
       const d=new Date();let upd=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),16);if(upd>Date.now())upd-=DAY;
       if(p>=0&&p<100&&(!cp||posOf(L,p)>posOf(cp.level,cp.pct)))db.checkins.push({id:uid(),char:n,t:upd,level:L,pct:+p.toFixed(3),src:'rank'})}}
-  else{c.ranked=false;c.quanah=isQuanah(n);c.world=c.quanah?'Quanah World':'Unranked or Challenger\'s World'}
+  else Object.assign(c,{ranked:false,region:'',job:'',img:'',world:'',rankLevel:null});
   save(true);renderExp()}
 // plans
 const dlT=p=>{const[y,m,d]=(p.deadline||'').split('-').map(Number);return y?Date.UTC(y,m-1,d+1):null};  // end of that UTC day
@@ -1204,13 +1247,13 @@ function renderExp(){if(S.app!=='exp')return;const L=charList(),n=sel(),now=Date
   if(document.activeElement!==$('#qwEnd'))$('#qwEnd').value=S.qwEnd||'';if(document.activeElement!==$('#paceOn'))$('#paceOn').value=S.paceOnH;
   if(!n){$('#xChar').innerHTML='<h3>No Characters Yet</h3><p class="hint">Start Watching and enter Proving Fields (the name and level get read from the screen), or click Add Character.</p>';for(const id of['#xRate','#xPlans','#ciHead','#ciBody','#roadBody','#roadPlan'])$(id).innerHTML='';$('#roadSum').textContent='';return}
   const c=db.chars[n],cp=curPoint(n),R=charRate(n),ri=rateInfo(n),need=cp&&needAt(cp.level),hpdR=recentHPD(n),mNow=cp?lvMult(cp.level,R.mob):null;
-  const where=c.ranked?`${c.world||'Ranked'} (${(c.region||'').toUpperCase()})`:c.quanah||isQuanah(n)?'Quanah World (no rankings)':c.rankAt?'Unranked or Challenger\'s World':'Not looked up yet';
+  const wt=wtOf(c),where=wt!=='main'?WTN[wt]:c.ranked?`${c.world||'Main World'} (${(c.region||'').toUpperCase()})`:c.rankAt?`Main World · not on the ${(c.regionPref||'na').toUpperCase()} rankings`:'Main World';
   $('#xChar').innerHTML=`<div class="who">${c.img?`<img src="${esc(c.img)}" alt="" referrerpolicy="no-referrer">`:`<div class="av">${esc(n[0].toUpperCase())}</div>`}<div style="flex:1">
       <h3 style="font-size:22px">${esc(n)}</h3><div class="small">${esc([c.job,where].filter(Boolean).join(' · '))}</div></div></div>
     <div class="big2 num" style="margin-top:12px">${cp?lvTxt(cp.level,cp.pct):'No EXP data yet'}</div>
     <div class="lvbar"><i style="width:${cp?Math.min(100,cp.pct):0}%"></i></div>
     <div class="small">${cp?`${fmtE(need&&need*cp.pct/100)} / ${fmtE(need)} EXP · ${cp.src} · ${ago(cp.t)}`:'Add a check-in below, or farm a run with Start Watching on.'}</div>
-    <div class="btnrow"><button class="btn sm" id="xRank"${c.rankBusy?' disabled':''} data-tip="Searches the NA and EU rankings for this name and keeps the best match. Rankings update once a day (about 16:00 UTC), so they can be up to a day behind.">${c.rankBusy?'Searching…':'Look Up Rankings'}</button><button class="btn sm danger" id="xDelChar">Remove</button></div>
+    <div class="btnrow"><select id="xWorld" class="mini" aria-label="World">${Object.entries(WTN).map(([k,v])=>`<option value="${k}"${k===wt?' selected':''}>${v}</option>`).join('')}</select>${wt==='main'?`<div class="seg" id="xReg" role="group" aria-label="Region">${['na','eu'].map(r=>`<button type="button" data-reg="${r}" class="${(c.regionPref||'na')===r?'on':''}">${r.toUpperCase()}</button>`).join('')}</div><button class="btn sm" id="xRank"${c.rankBusy?' disabled':''} data-tip="Looks this name up in the ${(c.regionPref||'na').toUpperCase()} rankings. Rankings update once a day (about 16:00 UTC, higher levels first), so they can be up to a day behind.">${c.rankBusy?'Searching…':'Look Up Rankings'}</button>`:''}<button class="btn sm danger" id="xDelChar">Remove</button></div>
     ${c.rankErr?`<p class="hint">${esc(c.rankErr)}</p>`:''}
     <div class="kv">${(()=>{const toNext=cp&&need?need*(1-cp.pct/100):null,P=points(n),before=[...P].reverse().find(x=>x.t<mday(now)),tg=cp&&before?posOf(cp.level,cp.pct)-posOf(before.level,before.pct):null,rp=recentPerDay(n);
       return`<div><span class="lbl" data-tip="EXP left in this level, and runs at your EXP per 30 min.">To Next Level</span><b class="num">${fmtE(toNext)}</b><span class="small">${toNext&&R.per30?Math.ceil(toNext/R.per30)+' runs':''}</span></div>
@@ -1266,14 +1309,31 @@ function renderRoad(cp,R,plans,hpdR,now){const ps=$('#roadPlan');
       <td class="hcell"><span class="hb"><i style="width:${Math.max(2,Math.round(r.h/mx*100))}%"></i></span><span class="num">${r.h<10?r.h.toFixed(1):Math.round(r.h)}h</span></td><td class="r num">${Math.round(r.cum).toLocaleString(LOC)}h</td><td class="r num${qe&&r.t>qe?' late':''}">${esc(mdayL(mday(r.t)))}</td></tr>`).join('');
 }
 // EXP handlers
-$('#charBar').onclick=e=>{const b=e.target.closest('[data-ch]');if(b){S.expChar=b.dataset.ch;save();renderExp();return}if(e.target.closest('#xAddChar')){$('#addChar').hidden=false;$('#acName').focus()}};
+$('#charBar').onclick=e=>{const b=e.target.closest('[data-ch]');if(b){S.expChar=b.dataset.ch;save();renderExp();return}if(e.target.closest('#xAddChar')){$('#addChar').hidden=false;$$('#acReg button').forEach(b=>b.classList.toggle('on',b.dataset.reg==='na'));acSetWorld('main');$('#acName').focus()}};
+$('#acReg').onclick=e=>{const b=e.target.closest('[data-reg]');if(b)$$('#acReg button').forEach(x=>x.classList.toggle('on',x===b))};
+function acSetWorld(w){$$('#acWorld button').forEach(b=>b.classList.toggle('on',b.dataset.w===w));const m=w==='main';$('#acReg').hidden=!m;
+  $('#acLevel').placeholder=m?'Level':'Level *';$('#acPct').placeholder=m?'%':'% *';
+  $('#acHint').textContent=m?'Level and % are optional. It also looks the name up in the rankings of the region you pick.':`${WTN[w]} has no rankings, so type the level and %.`}
+$('#acWorld').onclick=e=>{const b=e.target.closest('[data-w]');if(b)acSetWorld(b.dataset.w)};
 $('#acCancel').onclick=()=>{$('#addChar').hidden=true};
-$('#acSave').onclick=()=>{const nm=$('#acName').value.trim(),L=+$('#acLevel').value,P=parseFloat($('#acPct').value);if(!/^[A-Za-z0-9]{2,13}$/.test(nm)){toast('Names are 2 to 13 letters or numbers.');return}
-  ensureChar(nm);if(L>=200&&L<=300)db.checkins.push({id:uid(),char:nm,t:Date.now(),level:L,pct:isNaN(P)?0:Math.min(99.999,Math.max(0,P)),src:'manual'});S.expChar=nm;$('#addChar').hidden=true;$('#acName').value='';save(true);renderExp();rankLookup(nm,true)};
+$('#acSave').onclick=()=>{const nm=$('#acName').value.trim(),L=+$('#acLevel').value,P=parseFloat($('#acPct').value),w=(($('#acWorld .on')||{}).dataset||{}).w||'main';if(!/^[A-Za-z0-9]{2,13}$/.test(nm)){toast('Names are 2 to 13 letters or numbers.');return}
+  if(w!=='main'&&(!(L>=200&&L<=300)||isNaN(P))){toast(`Type the level (200 to 300) and % for a ${WTN[w]} character.`);return}
+  delete db.charSkip[nm.toLowerCase()];const ch=ensureChar(nm);ch.wtype=w;if(w==='main')ch.regionPref=($('#acReg .on')||{}).dataset?.reg||'na';else Object.assign(ch,{ranked:false,region:'',job:'',img:'',world:''});if(L>=200&&L<=300)db.checkins.push({id:uid(),char:nm,t:Date.now(),level:L,pct:isNaN(P)?0:Math.min(99.999,Math.max(0,P)),src:'manual'});S.expChar=nm;$('#addChar').hidden=true;$('#acName').value='';$('#acLevel').value='';$('#acPct').value='';save(true);renderExp();if(w==='main')rankLookup(nm,true)};
 $('#qwEnd').onchange=e=>{S.qwEnd=e.target.value;save(true);renderExp()};
 $('#paceOn').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){S.paceOnH=v;save(true)}renderExp()};
 $('#xChar').onclick=e=>{const n=sel();if(!n)return;if(e.target.closest('#xRank'))rankLookup(n,true);
-  if(e.target.closest('#xDelChar')){if(e.target.dataset.arm!=='1'){e.target.dataset.arm='1';e.target.textContent='Click Again to Remove';return}delete db.chars[n];db.plans=db.plans.filter(p=>p.char!==n);db.checkins=db.checkins.filter(c=>c.char!==n);S.expChar=null;save(true);renderExp()}};
+  const rb=e.target.closest('#xReg [data-reg]');if(rb){const c=db.chars[n];if((c.regionPref||'na')!==rb.dataset.reg){c.regionPref=rb.dataset.reg;save(true);rankLookup(n,true)}return}
+  if(e.target.closest('#xDelChar')){if(e.target.dataset.arm!=='1'){e.target.dataset.arm='1';e.target.textContent='Click Again to Remove';return}delete db.chars[n];db.charSkip[n.toLowerCase()]=n;db.plans=db.plans.filter(p=>p.char!==n);db.checkins=db.checkins.filter(c=>c.char!==n);S.expChar=null;save(true);renderExp()}};
+$('#xChar').onchange=e=>{if(e.target.id!=='xWorld')return;const n=sel(),c=db.chars[n];if(!c)return;const w=e.target.value;c.wtype=w;
+  if(w!=='main'){Object.assign(c,{ranked:false,region:'',job:'',img:'',world:'',rankAt:0});db.checkins=db.checkins.filter(x=>!(x.char===n&&x.src==='rank'))}
+  save(true);renderExp();if(w==='main')rankLookup(n,true)};
+$('#trackPop').onclick=e=>{const b=e.target.closest('[data-ask]'),a=asking;if(!b||!a)return;const k=b.dataset.ask;
+  if(k==='no'){db.charSkip[a.name.toLowerCase()]=a.name;save(true);toast(`Okay, not tracking ${a.name}. You can still add it in EXP, Add Character.`);return askDone()}
+  if(k==='notme'){a.match=undefined;a.state='world';return renderAsk()}
+  let w='main',reg='na';if(k==='yes')reg=a.match.region;else{const v=k.slice(2).split(':');w=v[0];reg=v[1]||'na'}
+  const ch=ensureChar(a.name);ch.wtype=w;if(w==='main')ch.regionPref=reg;ch.seen=Date.now();delete db.charSkip[a.name.toLowerCase()];
+  if(a.pct!=null&&a.level>=200&&a.level<=300)db.checkins.push({id:uid(),char:a.name,t:Date.now(),level:a.level,pct:+a.pct.toFixed(3),src:'screen'});
+  save(true);if(w==='main')rankLookup(a.name,true);renderExp();toast(`Tracking ${a.name} in the EXP tab.`);askDone()};
 $('#xRate').onchange=e=>{const n=sel(),c=db.chars[n];if(!c)return;if(e.target.id==='xRateMode'){c.rateMode=e.target.value;save(true);renderExp()}if(e.target.id==='xRateMan'){const v=parseFloat(e.target.value);c.rateManual=v>0?v:null;save(true);renderExp()}if(e.target.id==='xRateMob'){c.rateMob=+e.target.value;save(true);renderExp()}};
 $('#roadPlan').onchange=e=>{S.roadPlan=e.target.value;save();renderExp()};
 $('#roadH').onchange=e=>{const v=parseFloat(e.target.value);S.roadH=v>0?v:null;save();renderExp()};
@@ -1290,7 +1350,7 @@ $('#ciBody').onclick=e=>{const b=e.target.closest('[data-delci]');if(!b)return;c
 function showApp(a){S.app=a==='exp'?'exp':'ld';save();$$('#appnav button').forEach(b=>b.classList.toggle('on',b.dataset.app===S.app));$('#app-ld').hidden=S.app!=='ld';$('#app-exp').hidden=S.app!=='exp';if(S.app==='exp')renderExp()}
 $('#appnav').onclick=e=>{const b=e.target.closest('[data-app]');if(b)showApp(b.dataset.app)};
 function expShare(){return charList().map(c=>{const n=c.name,cp=curPoint(n),R=charRate(n),ri=rateInfo(n),r2=x=>x==null?null:+(x/1e12).toFixed(3),hp=recentHPD(n);
-  return{name:n,world:c.ranked?c.world:c.quanah||isQuanah(n)?'Quanah World':c.rankAt?'Unranked or Challenger\'s World':null,region:c.region||null,job:c.job||null,level:cp?cp.level:null,pct:cp?+(+cp.pct).toFixed(3):null,
+  return{name:n,worldType:WTN[wtOf(c)],world:c.ranked?c.world:null,region:c.region||null,job:c.job||null,level:cp?cp.level:null,pct:cp?+(+cp.pct).toFixed(3):null,
     expPer30MinT:r2(R.per30),expPer30MinAt100pctT:r2(R.base),monsterLevel:R.mob,levelBonusNow:cp?lvMult(cp.level,R.mob):null,rateFrom:R.label,farmHoursPerDay7d:hp!=null?+hp.toFixed(2):null,
     setups:ri.by.map(b=>({setup:b.k,runs:b.n,monsterLevel:b.mob,expPer30MinAt100pctT:r2(b.base)})),
     plans:db.plans.filter(p=>p.char===n).map(p=>{const e=planEval(p,cp?{...cp,t:Date.now()}:null,R);return{name:p.name,goal:{level:p.goalLevel,pct:p.goalPct},deadlineUTC:p.deadline+' 23:59',plannedHoursPerDay:p.hpd||null,
@@ -1390,7 +1450,7 @@ let tick=0;setInterval(()=>{const a=analyze();renderTop();renderNext(a);renderRu
   if(active&&mday(Date.now())!==mday(active.start))splitAtReset(Date.now());
   healthTick()},1000);
 $('#worldSel').value=S.world;renderSettings();showTab(S.tab||'history');showApp(S.app);renderTargets();renderAll();
-window.LDW={db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance};
+window.LDW={noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance};
 }
 </script>
 </body>

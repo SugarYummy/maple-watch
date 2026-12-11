@@ -969,6 +969,8 @@ function stopSource(silent){
 // Friends hear the loot voices, the LD alarm, one buff check at the check time, and the WH pot. Your missing
 // buffs and your door pot stay yours.
 const FARM_WS=(()=>{try{return localStorage.getItem('mw.farmWs')}catch(e){return null}})()||'wss://farm.ima.moe/ws';
+const FARM_PAGE=(()=>{try{return localStorage.getItem('mw.farmPage')}catch(e){return null}})()||'https://sugaryummy.github.io/maple-farm-timer/';
+const frLink=c=>FARM_PAGE+'#room='+c;   // the farm timer joins the room straight from this link
 const FR={ws:null,want:false,code:null,room:null,offset:0,best:Infinity,retry:0,sent:0,sig:'',name:null,copied:false};
 const frCid=(()=>{let c=null;try{c=localStorage.getItem('mw.cid')}catch(e){}if(!c){c='mw'+uid()+uid();try{localStorage.setItem('mw.cid',c)}catch(e){}}return c})();
 const frName=()=>{const n=(active&&active.char)||(hud.char&&hud.char.name);if(n){try{localStorage.setItem('mw.name',n)}catch(e){}return n}try{return localStorage.getItem('mw.name')||'Maple Watch'}catch(e){return 'Maple Watch'}};
@@ -992,8 +994,8 @@ function frMsg(m){
   if(m.t==='room'){FR.room=m.room;renderFarm();frTick(true);return}
   if(m.t==='left'){if(m.reason)toast(m.reason);frStop(false);return}
   if(m.t==='error'){if(m.code==='nocode'){toast('That farm room is gone.');frStop(false)}else if(m.msg)toast(m.msg)}}
-function frCopy(){const c=FR.code;if(!c)return;const ok=()=>toast('Room '+c+' copied. Send it to your friends.');
-  try{navigator.clipboard.writeText(c).then(ok,()=>toast('Room '+c+' is open. Click the code to copy it.'))}catch(e){toast('Room '+c+' is open.')}}
+function frCopy(){const c=FR.code;if(!c)return;const ok=()=>toast('Invite link for '+c+' copied. Send it to your friends.');
+  try{navigator.clipboard.writeText(frLink(c)).then(ok,()=>toast('Room '+c+' is open. Click the code to copy the link.'))}catch(e){toast('Room '+c+' is open.')}}
 function frStart(){FR.want=true;FR.code=null;FR.copied=false;FR.room=null;frConnect();renderFarm()}
 function frStop(close=true){if(close&&FR.room)frSend({t:'wclose'});FR.want=false;FR.code=null;FR.room=null;try{sessionStorage.removeItem('mw.room')}catch(e){}
   const ws=FR.ws;FR.ws=null;if(ws)setTimeout(()=>{try{ws.close()}catch(e){}},close?400:0);renderFarm()}
@@ -1007,7 +1009,7 @@ function frShare(k,i){if(!FR.room||!FR.room.special||testMode)return;frSend({t:'
 function renderFarm(){const b=document.getElementById('bFarm'),st=document.getElementById('farmSt');if(!b)return;const R=FR.room;
   b.textContent=FR.want?'Close Room':'Open Room';b.classList.toggle('bad',FR.want);
   let h='';if(FR.want&&!R)h='Connecting…';else if(R){const n=R.members.filter(m=>m.online).length,host=R.members.find(m=>m.cid===R.master);
-    h=`<button class="frcode" id="frCode" data-tip="Click to copy">${esc(R.code)}</button> · ${n} in room · `+(R.special?'<span class="ok">follows this run</span>':`screen off${host&&host.cid!==frCid?', '+esc(host.name)+' is host':''}`)}
+    h=`<button class="frcode" id="frCode" data-tip="Click to copy the invite link">${esc(R.code)}</button> · ${n} in room · `+(R.special?'<span class="ok">follows this run</span>':`screen off${host&&host.cid!==frCid?', '+esc(host.name)+' is host':''}`)}
   if(st.innerHTML!==h)st.innerHTML=h}
 try{const c=sessionStorage.getItem('mw.room');if(c){FR.want=true;FR.code=c;FR.copied=true;setTimeout(frConnect,600)}}catch(e){}
 function slog(what){try{const L=db.soundLog=(db.soundLog||[]).slice(-39);L.push({t:stamp(Date.now()),what,sound:alarm.ctx?alarm.ctx.state:'not started'})}catch(e){}}

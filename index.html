@@ -676,13 +676,13 @@ function updateRun(m,now){
   if(m===undefined){mapNow=undefined;return}
   if(m){mapSeen=now;mapNow=m;
     if(!active){const last=db.sessions[db.sessions.length-1];
-      if(last&&last.end&&!last.cut&&inW(last)&&mapTier(last.map)===mapTier(m)&&now-last.end<3*MIN&&last.end-dStart(last)<(S.sessionLen+1)*MIN){last.end=null;active=last}
+      if(last&&last.end&&!last.cut&&!last.entr&&inW(last)&&mapTier(last.map)===mapTier(m)&&now-last.end<3*MIN&&last.end-dStart(last)<(S.sessionLen+1)*MIN){last.end=null;active=last}
       else{missSince={};pfHist=[];uiMissSince=0;expFix=null;expOcrT=0;doorMiss=0;lastBuffT=-1e9;runCountdown();active={id:uid(),w:S.world,start:now,end:null,map:m,partial:now-capStart<8000,party:S.lastParty,buffs:null,expStart:null,expEnd:null,note:''};db.sessions.push(active)}
       save();renderAll()}
     active.last=now;tallyMap(m,now);if(mday(now)!==mday(active.start))splitAtReset(now)}
   else{mapNow=null;if(active&&(entrN>=2||now-mapSeen>S.exitGraceSec*1000)){if(entrN>=2)slog('Entrance: run ended');leaveRun()}}   // the Entrance ends it right away
 }
-function leaveRun(){if(!active)return;if(!active.doneSnd&&!testMode&&S.doneSound)alarm.done();endRun()}
+function leaveRun(){if(!active)return;if(entrN>=2)active.entr=true;if(!active.doneSnd&&!testMode&&S.doneSound)alarm.done();endRun()}
 function splitAtReset(now){const k=mday(now),o=active;if(!o||mday(o.start)===k)return;o.end=k;o.cut=true;
   const n={id:uid(),w:o.w||S.world,start:k,ds:dStart(o),clock:o.clock,end:null,map:o.map,partial:o.partial,party:o.party,partyManual:o.partyManual,pr:o.pr?{...o.pr}:undefined,buffs:null,
     expStart:hud.exp!=null?+hud.exp.toFixed(3):o.expEnd,expEnd:null,note:'',char:o.char,levelStart:o.level,level:o.level,lvlCk:0,buffChecked:o.buffChecked,buffMiss:o.buffMiss,last:now};
@@ -701,15 +701,23 @@ function ocrCanvas(f,r){const k=4,c=document.createElement('canvas');c.width=r.w
   for(let i=0,j=0;j<n;i+=4,j++){const t=tb?g[j]>th:g[j]<=th;d[i]=d[i+1]=d[i+2]=t?0:255;d[i+3]=255}x.putImageData(id,0,0);return c}
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1].toLowerCase()===b[j-1].toLowerCase()?0:1));p=t}}return d[b.length]}
 function snapName(n){if(!n)return n;let best=null,bd=9;for(const k of Object.keys(db.chars||{}).concat(Object.values(db.charSkip||{}))){const d=lev(n,k);if(d<bd){bd=d;best=k}}return best&&(bd<=2||(k=>k.length>=4&&k.toLowerCase().endsWith(n.toLowerCase()))(best))?best:n}
+// The name you're playing: a different name has to be read the same way for 1 minute (3+ reads) before it counts,
+// like you swapped characters. The very first name only needs to be read twice.
+let charCand=null;
+const charOk=()=>{try{return localStorage.getItem('mw.char')}catch(e){return null}};
+function charConfirm(nm,now){const cur=charOk(),set=n=>{try{localStorage.setItem('mw.char',n);localStorage.setItem('mw.name',n)}catch(e){}charCand=null;return n};
+  if(nm===cur){charCand=null;return nm}
+  if(charCand&&charCand.name===nm){charCand.n++;if(!cur&&charCand.n>=2)return set(nm);if(now-charCand.first>=60000&&charCand.n>=3){slog('character: '+(cur||'?')+' -> '+nm);return set(nm)}}
+  else charCand={name:nm,first:now,n:1};return null}
 function charTick(f,fw,fh,now){const r=active;if(!S.readChar||!db.calib.char||charBusy)return;
   const idleIv=hud.char&&(db.chars[hud.char.name]||(db.charSkip||{})[hud.char.name.toLowerCase()])?60000:20000;  // outside a run: check who's on screen now and then
-  const want=testMode?now-charT>6000:!!((askVerify&&now-charT>=3000)||(r?(!r.char||(r.lvl||0)!==(r.lvlCk||0))&&(r.charTries||0)<6&&now-charT>=4000&&now-r.start>=2500:mode==='screen'&&now-charT>=idleIv));if(!want)return;
+  const want=testMode?now-charT>6000:!!((askVerify&&now-charT>=3000)||(charCand&&now-charT>=15000)||(r?(!r.char||(r.lvl||0)!==(r.lvlCk||0))&&(r.charTries||0)<30&&now-charT>=(charCand?15000:4000)&&now-r.start>=2500:mode==='screen'&&now-charT>=idleIv));if(!want)return;
   const expNow=!r&&S.readExp&&db.calib.exp?readExp(f,fw,fh):null;
   charT=now;charBusy=true;if(r&&!testMode)r.charTries=(r.charTries||0)+1;const c=ocrCanvas(f,hudBox(db.calib.char,fw,fh));
   getTess().then(w=>w.recognize(c)).then(res=>{const t=(res.data.text||'').trim(),m=t.match(/[LI1l]?[vV]\s*[.,:]?\s*(\d{2,3})\s*(.*)$/);hud.charTxt=t||'(nothing read)';
     const nm=m?snapName(m[2].replace(/[^A-Za-z0-9]/g,'').slice(0,13)):'';
-    if(m&&+m[1]>=1&&+m[1]<=300&&nm.length>=2){const L=+m[1];hud.char={name:nm,level:L};if(!testMode)noteChar(nm,L,r?hud.exp:expNow);
-      if(r&&!testMode&&r===active){if(!r.char){r.char=nm;r.levelStart=L}r.level=L;r.lvlCk=r.lvl||0;r.charTries=0;        for(const x of db.lds)if(x.sid===r.id&&!x.char)x.char=nm;save();renderAll()}}})
+    if(m&&+m[1]>=1&&+m[1]<=300&&nm.length>=2){const L=+m[1],ok=charConfirm(nm,now);hud.charRead=nm;if(!ok)return;hud.char={name:ok,level:L};if(!testMode)noteChar(ok,L,r?hud.exp:expNow);
+      if(r&&!testMode&&r===active){if(!r.char){r.char=ok;r.levelStart=L}r.level=L;r.lvlCk=r.lvl||0;r.charTries=0;        for(const x of db.lds)if(x.sid===r.id&&!x.char)x.char=nm;save();renderAll()}}})
   .catch(e=>{hud.charTxt='Text reader error: '+e.message}).finally(()=>{charBusy=false;if(viewOn())renderScores()})}
 
 /* ---------- HUD readers: EXP bar length + party HP bars (pixel math, no OCR) ---------- */
@@ -972,12 +980,15 @@ const FARM_PAGE=(()=>{try{return localStorage.getItem('mw.farmPage')}catch(e){re
 const frLink=c=>FARM_PAGE+'#room='+c;   // the farm timer joins the room straight from this link
 const FR={ws:null,want:false,code:null,room:null,offset:0,best:Infinity,retry:0,sent:0,sig:'',name:null,copied:false};
 const frCid=(()=>{let c=null;try{c=localStorage.getItem('mw.cid')}catch(e){}if(!c){c='mw'+uid()+uid();try{localStorage.setItem('mw.cid',c)}catch(e){}}return c})();
-const frName=()=>{const n=(active&&active.char)||(hud.char&&hud.char.name);if(n){try{localStorage.setItem('mw.name',n)}catch(e){}return n}try{return localStorage.getItem('mw.name')||'Maple Watch'}catch(e){return 'Maple Watch'}};
+const frName=()=>{const n=(active&&active.char)||charOk();if(n){try{localStorage.setItem('mw.name',n)}catch(e){}return n}try{return localStorage.getItem('mw.name')||'Maple Watch'}catch(e){return 'Maple Watch'}};
 function frTemplate(){const L=db.timers.find(t=>t.id==='t-loot')||db.timers[0],len=S.sessionLen*60,tr=[{id:'buff',name:'Buff',color:'#7a5cf0',sound:'meow3',first:Math.max(0,len-S.buffCheckAt),every:0,count:1}];
   if(L)tr.push({id:'loot',name:L.name||'Loot',color:'#2f9bd6',sound:'meow2',each:L.times>1?{[L.times-1]:'meow1'}:{},first:L.start,every:Math.max(1,L.every),count:L.times});
   tr.push({id:'wh',name:"Sayram's Elixir",color:'#d6409f',sound:'hi',first:Math.max(0,len-905),every:0,count:1});
   return{name:'Maple Watch',length:len,tracks:tr,names:{}}}   // the friends' timeline (it plays only when the screen link is off)
-function frState(){const now=Date.now(),cap=mode==='screen'&&!!lastFrameT&&now-lastFrameT<10000&&!blackSince&&!(H.size&&H.size.on),r=active,t0=r&&r.end==null?tStart(r):null,L=db.sessions[db.sessions.length-1];
+let frBad=0;
+function frState(){const now=Date.now(),raw=mode==='screen'&&!!lastFrameT&&now-lastFrameT<3000&&!blackSince&&!(H.size&&H.size.on);
+  if(raw)frBad=0;else if(!frBad)frBad=now;const cap=raw||(mode==='screen'&&now-frBad<10000);   // stopping the capture yourself counts right away
+  const r=active,t0=r&&r.end==null?tStart(r):null,L=db.sessions[db.sessions.length-1];
   return{cap,t0:t0!=null?Math.round(t0):null,ended:L&&L.end&&!isEarly(L)?'done':'stopped'}}
 function frSend(m){if(FR.ws&&FR.ws.readyState===1)try{FR.ws.send(JSON.stringify(m))}catch(e){}}
 function frConnect(){if(FR.ws&&FR.ws.readyState<=1)return;let ws;try{ws=new WebSocket(FARM_WS)}catch(e){frRetry();return}FR.ws=ws;renderFarm();
@@ -1054,7 +1065,7 @@ const alarm={ctx:null,buf:null,nodes:[],t:0,
   async load(blob){this.ensure();try{this.buf=await this.ctx.decodeAudioData(await blob.arrayBuffer());return true}catch(e){this.buf=null;return false}}
 };
 function notify2(){}
-function runCountdown(force){if(!S.countdown&&!force)return;alarm.countdown().then(ok=>{if(!ok)return;const pill=$('#cdpill'),n=$('#cdNum');n.textContent='3';pill.hidden=false;for(const[ms,t]of CD_SAYS)setTimeout(()=>{n.textContent=t},ms);setTimeout(()=>{pill.hidden=true},3600)})}
+function runCountdown(force){if(!S.countdown&&!force)return;if(!force)frShare('cd',0);alarm.countdown().then(ok=>{if(!ok)return;const pill=$('#cdpill'),n=$('#cdNum');n.textContent='3';pill.hidden=false;for(const[ms,t]of CD_SAYS)setTimeout(()=>{n.textContent=t},ms);setTimeout(()=>{pill.hidden=true},3600)})}
 /* ---------- capture health: sound + red bar when something is off ---------- */
 const H={},HMSG={
   frames:['Capture stopped getting new frames.','Is MapleStory minimized? Restore it. Other windows on top are fine.'],
@@ -1762,7 +1773,7 @@ let tick=0;setInterval(()=>{const a=analyze();renderTop();renderNext(a);renderRu
   if(active&&mday(Date.now())!==mday(active.start))splitAtReset(Date.now());
   healthTick()},1000);
 $('#worldSel').value=S.world;renderSettings();showTab(S.tab||'history');showApp(S.app);renderTargets();renderAll();
-window.LDW={readTimeLeft,tStart,get scores(){return scores},get hud(){return hud},parseExpText,noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance,get voices(){return {VOICE,REMV,LOOTV}},S};
+window.LDW={readTimeLeft,tStart,get scores(){return scores},get hud(){return hud},parseExpText,noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance,get voices(){return {VOICE,REMV,LOOTV}},S,charConfirm};
 }
 </script>
 </body>

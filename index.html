@@ -81,7 +81,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(3vw,14px) 60px}
 .pgi img{width:32px;height:32px}.pgi b{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#111015}
 .pgt.on .pgi{border-color:#3ee6c180}.pgt.on .pgi b{background:var(--mint)}.pgt.off .pgi{border-color:#ff547080}.pgt.off .pgi img{filter:grayscale(1);opacity:.4}.pgt.off .pgi b{background:var(--hot)}
 .pgn{font-size:11px;line-height:1.25;color:var(--mute)}.pgt.off .pgn{color:var(--ink)}
-.xpc .s b.xps{color:var(--mint);font-weight:700}.sechead .small{color:var(--mute);font-size:12px}#rXday small{display:inline-block}
+.xpc .s b.xps{color:var(--mint);font-weight:700}.sechead .small{color:var(--mute);font-size:12px}#rXdayS{display:block;margin-top:1px}#rXdayS span{display:block}#rXdayS .lvup{color:var(--mint);font-weight:700}
 .hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px}
 .big{font-size:clamp(46px,7vw,74px);font-weight:800;line-height:1.05;margin:6px 0 2px;letter-spacing:-.02em}
 .sub{font-size:15px;font-weight:600;color:var(--mute)}
@@ -248,6 +248,7 @@ details.howto b{color:var(--ink)}
 .toast[hidden]{display:none}
 .toast button{background:none;border:0;color:#6a3df0;font-weight:800;cursor:pointer}
 @media (max-width:560px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#run{container-type:inline-size}@container (max-width:380px){#run .kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -303,7 +304,7 @@ details.howto b{color:var(--ink)}
       <div><span class="lbl" data-tip="EXP % when you entered this run.">EXP In</span><b class="num" id="rXin">-</b></div>
       <div><span class="lbl" data-tip="EXP % right now, read from the yellow EXP bar.">EXP Now</span><b class="num" id="rXnow">-</b></div>
       <div><span class="lbl" id="rTodayL" data-tip="">Runs Today</span><b id="rToday">-</b></div>
-      <div><span class="lbl" data-tip="All EXP gained today (since 00:00 UTC), and how much of it was training.">EXP Today</span><b class="num" id="rXday">-</b></div>
+      <div><span class="lbl" data-tip="All EXP gained today (since 00:00 UTC), counting level ups (+100% = one level).&#10;Under it: how much of it was training, and level ups today.">EXP Today</span><b class="num" id="rXday">-</b><span class="small" id="rXdayS"></span></div>
     </div>
   </article>
 </section>
@@ -1025,11 +1026,34 @@ function dimFind1(cy,b){const p=buffPrep(b),d=dimPrep(b,p);return cy.R.map(R=>{c
   for(let y=y0-6;y<=y0+6;y+=2)for(let x=x0-6;x<=x0+6;x+=2)if(ok(x,y)){const f=dimAt(cy,R,p,d,x,y,false);if(f>bf){bf=f;bx=x;by=y}}
   let best=null;for(let y=by-1;y<=by+1;y++)for(let x=bx-1;x<=bx+1;x++)if(ok(x,y)){const sc=dimAt(cy,R,p,d,x,y,true);if(sc>-2&&(!best||sc>best.s))best={s:sc,x,y}}
   return best})}
+// Running out, an icon goes dim with yellow numbers over its middle. The strip under the numbers stays the same the
+// whole time and is different for every buff, so it finds a dim buff even when its numbers can't be read.
+const CDSTRIP={"sb-exp50": {"w": 38, "h": 9, "ox": -1, "oy": 31, "rgb": "YICaMmeUG0qJQm2UU3yXU3yXHk+MGUqLGEmMF0mMF0mMFkmMFUiMFUiMFEiMF0mNOnOYPHSZPHSZPHSZO3OZKV+TFEeMFEeNFEeMIVKPT3uZT3uZN2aUFkiNFkiNFkiNFkiNFkiNFEeMLlmRWnmZdYGZY4GaNGeUG0qJN2qQQ3aTQnaTG02LF0iLFkiLFkiLFUiLFUiLFUiLFUiMHFGNJV6QNXGVK2OTJluRJluRMm2VLGiTIlyQFEeMFEeMHVCOPXOVPXOVLGGSFEeMFE6QFE6QG1KQPWSUPWSURWuVVHeZdYCZY4OZM2iTHUuJL2aNN3KPNnKPIFKLHE+LHE+MG0+MGk6MGU2MFkiLGU2MJF2PL26SK2mRHFKNFUeMFUeMJ2ORLGuSLm2TGU2NFkmNGk+NL26TL26TI16QFEeMFFSTFFOTIluUXHuZWnqZVneZT3SZdYCZYYmWK2qRI0+HMmiNOnOOOXOOOHKPN3KPNnKQNHGQM3GRKmWPF0iLLWuRMG+SLm2SFkiMFUiMFUeMFUeMFUeMIFiOL26SL26TH1WOG0+NL26TL26SJF6QFEeMFFSTFFSTIluUXHuZUnaZT3SZT3SZdYCZX4OXK2mRJlSGKFaHKViIKVeJJ1aJJlWJJFWKIlSLIVSLHlCLGUmLHVGMHVKNHVKNFkiLFlGSFVWUFVGQFUmNGEuNHFGNHFGNGEuMFkmMG1CNG1CNGEyNFEeMFFSTFFSTIFqUUnaZT3WZT3SZT3SZdYGZbYaYRXKSJFmKI1aLI1aKIlSJIVCKIFCKHlCKHE+LG0+MGk+NGVCPGE+PF0+PF0+QF0+QFlWUFliVFlWSFU2OFUyOFUyOFk6QFU6PFU2OFE2OFEuOFEuOFEuOFFSTFFSTIFqUT3SZT3SZVHaZXHmZdYGZipCZdoKUIGCUIWWUIWOSIV2NH1iOH1iOHliOHVePG1ePGliSGV2XGV2XF1yYF1yYF1yYFleUFlWSFlWSFVSSFVSSFlSSFluZFVqUFVqSFFqSFFWSFFSTFFSTFFSTFFSTIFqUT3SZT3SZXnmZdoGZdoGZeH6Qf4aVeoSVfIWUfIWUfIaUfIiUe4aUe4SUe4OUeYKVeIKVd4KWd4KWdoGXdYGXdYKXdIGXc4CYcoCYcoCYcoCYcoCYc4CZcoCYcYCYcH+YcH+ZcH+YcH+ZcH+ZcH+ZcX+ZdICZdICZdYGZdoGZU2SBRk1dbXaGbXaGb3eGb3eGb3iGb3mGcHuGcHuGcHuGbneGbXaGbHWGbHWGanSHaXSHaHSIZ3OJZnKJZXKKZHKKZHKKZHKKZXKKY3GLY3GLYnGLYnGLYnGLYXGLYXCLYXCLYXCLYXCLYXCLYXCLYXCLHCU2"}, "sb-wap": {"w": 38, "h": 9, "ox": -1, "oy": 31, "rgb": "f4qddoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZN0JaUFpadoBodoGYdoB3b3dhXVtUXVtSWFNPUUhMUE5MY11TbWNVZFRLbmhfaGBaXU5MUEFMT0RMVE1OaGZXJi4+OURcdoGadoKaf4qddoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZW2Z+TFZjQ05OdoF8b3Vqa21gamhcWFNQW1RQY1pTY2BaZl1UaV1Ra19ScnRnbGtjYFhWT0NLWFBPV1RQOT5GR1FlXGd/doGZdoGZf4qedoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZUFtyKDJHZ3JeY2VdZmRedHFiVUxPXlRQcGZXcGtiaWBXaF5TcWtcc3lra29nX1tbU0tNWFVQUlNRIy5HZG+HdoGZdoGZdoGZf4mddoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZcHuTFB83Q0ZIX1tRaWBRTkVMVUlLZVVLZFVMb3BjdoFydoFyZ2ZiWFNWSUBLaWdYNzxEJzFJdoGZdoGZdoGadoGadoGaf4mddoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdYCYXmiAOUJVJy4+KS8+Iyg8Pj9JZF5abWdfcG5kb3BnaGhjWFJTPz1HISc8KTE/SVJmYm2FdoGZdoGZdoGZdoGZdoGZf4mddoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZTFdvNkFZNkFZNkFZPkRVSEpRUVJVUFJVTlBUR0pRPTxHOTxNNkFZNkFZXGd/doGZdoGZdoGZdoGZdoGZdoGZf4mddoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZS1ZuFB83FB83FB83FB83FB83FB83PEdfdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZa3mUdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZc36WcHuTcHuTcHuTcHuTcHuTcHuTcn2VdoGZdoGZdoGZdoGZdoGZdoGZdoGZdoGZTGOHO0liXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPXnCPGiU3"}, "sb-redpot": {"w": 38, "h": 9, "ox": -1, "oy": 31, "rgb": "f4mddoCZdoCZMDpSMz1VdoCZcF51WT1XRSE+XCxEYChAZCo+aDM+aC09aSY6aiA4dSxDcCdDaSVCWyU9UiA9WCJAYiVDYx89TiM9RSU/TyVESStESCxESS1EYlpxVmJ9Q1l2FB83YGuDdoGZdoGZdoGZf4mddoGZdoGZMDpSMz1VdoGZZlpyVTpVSCA+YChAWiQ7VyM5Vic5XCU5XSI4Xx83bihAbCZCaCVDWyVBWiNBXiRCYiVEYiNBTCI/QiM/TyVESStESCxESCxEYlpxVmJ9Q1l2FB83YGuDdoGZdoGZdoGZf4mddoGZdoGZMDpSMz5VdoGZX111VEBbTiZEYSU9VCE5TB83Rh83UR83Ux83VR83ZCU8ZCVAYSVCWiVCYCVCYiVDYyVEXiVDSiJAQiFATyZESStESS9HTDNLX1x1U2F9QVh1FB83YGuDdoGZdoGZdoGZf4mddoCZdoCZMDpSMz5VdoGZZHuTYmR/YklnXCU9UyE5SR83Ox83Rh83Sx43Th83Th83Tx83Tx83Tx83Wh88YR9AaB9ESCU9TCVBTydETyxESSxEUz9WYlpxTmeFQ199M09sFB83YGuDdoGZdoGZdoGYf4mddoCZdoCZZG+HTllxLDdPa3mQaneQYW2GUlZzV0tkUztTRR83Px83RR83Tx83Ux83TR83Sx83Tx83Wh84Ux85Rx86TSVCUSlDVjJLXU5mUFZyT115U2SAP117K0FcKTlSXWiAcHuTdoGZdoGZdoGZf4mddoCZdoCZdoGZYm2FNkFYUVx0X26GZ3uUVW2KV2B7VFBqSjhSQzhSRzhSTzhSUzhSTThSTDhSTzhSVjhSTjhSQjhSTzxaUj9aVUdhXF54UWWDTGWDSGKALUZiMkJcQU1kdoGZdoGZdoGZdoGZdoGZf4mddoCZdoCZdoGZdoGZdoGZHShARU9odICYYnqSVG2JTmeFTmeFTmeFTmeFTmeFTmeFTmeFT2eFT2eFT2eFT2eFT2eFT2eFT2eFT2eFT2eFTmeFRmKAO1p4FB83TllxdoGZdoGZdoGZdoGZdoGZdoGZanmTdoCZdoCZdoCZdoCZdoCZcHuTRU9oGiU9GCQ8Sl93YXmRYXmRYXmRYXmRYXmRYXmRYXmRYXmRYXmRYXmRWXGMTmaFPVt5PVp5PFt5PFt5Hy5HFyM7FiM7b3uTc36WdoGYdoGYdoGZdoGZdoGZTGOHO0hiXW+OXW+OXXCOXW+OXW+OXXCORll3L0FgL0FgNUdhOEpiOEpiOEpiOEpiOEpiOEpiOEpiOEpiOUpiOUpiNUZfL0FbJjpVJjpVJjpVJjpVLkFeMEFgL0FgXXCOXXCOXXCOXXCOXXCOXXCOXXCOGiU3"}, "sb-greenpot": {"w": 38, "h": 9, "ox": -1, "oy": 31, "rgb": "f4mcdoGYdoGYMDpSMz5VdoGZTXBkNl5LJFA5NWFEPmpAQHI+O3o+NnQ3L3Q2KXU3OoA9Ons9OXY7NG02NGM2Omk5QXQ8QXQ2MVw2J084J1o9LFVCLlRDL1REO1pdR2J0RFl2FB82YGuDdoGYdoGYdoGYf4mddoGYdoGYMDpSMz5VdoGZTGl0NVxUIlM4MWhAMGQ7L2Q5LGg5Kmk3KWs2KW03O3k9O3o9Onc8OG06OGk6PGo5QW05PnQ6LVk4JE05J1pALFVDLlNDLlNDO1pdRmJ1Q1l2FB82YGuDdoGYdoGYdoGYf4mddoGZdoGYMDpSMz5VdoGZUGeEOV5iJ1lBLW09JV85IVg3IFY2IV02JGI2KWY3OnE8OnQ8OXI8OWo8Oms8Pmk5QWc2OW88KVY5Ikw6KFlDLVRDL1RFMFRHPlxjRmF2QVh0FB82YGuDdoGYdoGYdoGYf4mddoGZdoGZLzpSMz5VdoGZZHuTUnGIP2d4KGc9I1o5H043G0A3IFE2JFk2KWA2NWA2NFw2Mlo2Llo2OV82PmM2QWY2LlM2JVM6I1M+LlNDLlNDM1ZOO1pdTmeFQ198M09rFB82YGuDdoGYdoGYdoGYf4mddoGZdoGZZG+HTllxLDdPa3mQZnqSWHWLRWdzQGFvNlddH0k3HEU3IlE2KGA2L2A2LFk2KlU2KVU2MFo2LVQ2KUo2KVg7J1g/KVlGN11XN11XP2BlSWR7P117K0FcKTlRXWh/cHuTdoGYdoGYdoGYf4qddoGZdoGZdoGZYW2FNUFYUVx0X26GZ3uUVW6KTmaEQ19zMVZSLU5SMFdRNWNROWNRNl1RNVpRNVpROF1RNVdRME5RNV5VNV5ZN2BeQWNrQWNrRGNzSGKALUZhMkJcQU1kdoGYdoGYdoGYdoGYdoGYf4qddoGZdoGZdoGZdoGZdoGZHShARVBodICYYnqSVW2JT2eFT2eFTmeFTmeFTmeFTmeFT2eFTmeFTmeFTmeFTmeFTmeFTmeFTmeFTmeFTmeFTmeFRmJ/O1p4FB82TllxdoGYdoGYdoGZdoGYdoGYdoGYa3qTdoGZdoGZdoGZdoGZdoGZcHuTRVBoGiU9GSU8S193YXmRYXmRYXmRYXmRYXmRYXmRYXmRYXmRYXmRYXmRWXGMTmaEPFt4PFt4PFt4PFt4Hi5HFyM7FiM6b3uScn6VdoGYdoGYdoGYdoGYdYGYTGOGO0liXnCOXnCOXnCOXXCOXXCOXXCORll3MEFgMEFgNkdgOUphOUphOUpiOUphOUpiOUpiOUphOEphOEphOEphNEZeL0FbJjpVJjpVJjpVJjpVLkFeL0FgL0FgXXCOXXCOXXCOXXCOXXCOXXCOXXCOGiU3"}, "sb-x3": {"w": 38, "h": 9, "ox": -1, "oy": 31, "rgb": "W2CSNzSGTUCROzaINDOENDOENDOFNDOFNDOFNTOFNTOFNTOFNTOFNTOFNTOFNTOFNTOFRj2NWVGTdYGYVUyTRDuMNTOFNTOFNTOFNTOFNTOFNTOFNTOFNTOFNDOFNDOFNDOFNDOFNDOFNDOFNDOFc3+YW2CSNTOFPziKNzSGNDOENDOENDOFNDOFNDOFNDOFNDOENDOENDOEQTmLPDaINDOENDOFRTuNWFCTdYGYVEqSQjqMNDOENDOENDOENDOENDOENDOENDOENDOFNDOFNDOFNDOFNDOFNDOFNDOFNDOFc3+YW2CSNDOENDOENDOENDOENDOFNDOFNDOFNDOFNDOFNDOENDOENDOERzyOPzmKNDOFNDOFRTuNWFCTdYGYWVKTSEGNODSGNDOENDOENDOENDOENDOENTOFODSGNDOFNDOFNDOFNDOENDOFNDOFNDOFc3+YW2CSNDOENDOENDOENDOFNDOFNDOFNDOFNDOFNDOFNDOENDOENDOENDOFNDOFNDOFNDOFRTuNWFCTdYGYdYGYZGSVTT+RNDOENDOENDOENDOENDOEPjiJTkCSNDOFNDOFNDOENDOENDOENDOFNDOFc3+YW2CSNDOENDOENDOENDOFNDOFNDOFNDOFNDOFNDOFNDOENDOENDOFNDOFNDOFNDOFNDOFRTuNWFCTdYGYdYGYZGSVTT+RNDOENDKENDOENDOENDOENzSGOjaHNDOFNDOENDOENDOENDOENDOFNDOFc3+YZ26VR0qKNDOENDOENDOFNDOFNDOFNDOFNDOFNDOFNDOENDOFNDOFNDOFNDOFNDOFNDOFPziKTUePaGuVaGuVWVaSRTuNNDOENDKENDOENDOENDOENDOENDOENDOENDOENDOENDOENDOEPD2HSk6LdICYfomcbXeVNDOENDOFNDOFNDOFNDOENDOENDOENDOFNDOFNDOFNDOFNDOFNDOFNDOFNDOFNDKEOjaHTkCRTkCRQjqMNDOENDOENDOENDKENDKENDOENDOENDOENDOENDOENDOENDKENDOETFCMdYGYdYGYanmSdYCYcXyXcXyXcXyXcXyXcXyWcXyWcXyWcXyXcXyXcXyXcXyXcXyXcXyXcXyXcXyXcXyWcXyXc32Xc32XcnyXcXyWcXyWcXyWcXyWcXyWcXyWcXyWcXyWcXyWcXuWcXyWcXyWcXyWc36XdYGYTGOGOklhXXCOXXCOXXCOXXCOXXCOXXCOXXCOXXCNXXCNXXCOXXCOXXCOXXCOXXCOXXCOXXCNXXCNXXCNXXCNXXCNXXCNXXCNXXCNXXCNXXCNXXCNXXCNXXCNXXCNXW+NXXCNXXCNXXCNXXCNXXCNXXCNGiU2"}, "sb-vipblue": {"w": 38, "h": 9, "ox": -1, "oy": 31, "rgb": "SWecFEGYGk2YHlaYIlyYJ2CYIluYJF2YKGKYKG6YKG6ZJmyZImiZT3mZQXiZKXWZLnSZKnCZKW6ZLm6ZM3OZMXSYLnSYJ22YJ22ZKW6YLm6YLm6ZK2iZKGGZIluZIl+ZJ2WZPXWZHVKZFEOZFDqZcn+ZSWmcFEWYGlCYG1KYHVOYH1WYIF2YIl+YI2CYIGKYIGWYIGeZIWeZNXKZLHGZIG2ZIm2ZJm2ZKG6ZKm6ZKW2ZKG2ZJm2YJ26YJG6ZLnCZVnmZLGaZI2KZI2GZIV6ZHlmZIVmZM2mZHVSZFkmZFEGZcn+ZSWqcFEiYGlOYGU6YGUyYGUyYHl2YIF+YIF+YIWCYHF6YHGCYIWaYIWyYHWmZGmWZGmaZImuZJm2ZJm2YIGeYH2aZH2WZJm2YImyZMG6ZZ3qZKF+ZG1uZIGCZIGCZG1SZHU+ZLV6ZHlaZGE+ZFEeZcn+ZSWqcFEiYGlOYFUqYE0aYE0aYGViYGlqYHl2YR4GYKGKYG1eYIGCYIGaYHWGYGluYGmGZHmWZIGeYIGeYG2GYGl6YGluZIGeZIGOZH16ZGlSZFVSZFlaZGlqZGlqZFk6ZF0iZJ1OZHVOZGE+ZFEeZcn+ZSWWcEz6YFEmYF06YGFCYGFCYFUuYFE6YFlKYJWSYHVyYGVeYFlaYG1iYG1uYGl+YGmGZG16YG12YG12YGmCYGmCYGl+ZG1iZGVeZGFeZGliZGViZF1WZFVCZFEuZF06ZGVCZHVOZF0yZFESZFDyZcn+ZXHCcMFCYE0GYFkuYF0+YF0+YFEOYE0WYFEmYF1OYF1OYFlGYE02YF02YGFOYGlqYGlqZGVaYF1OYF1OYGViYGlqYGlqZGE2ZFU2ZFE+ZGFSZGFSZFk+ZFEiZE0GYFkmZGE+ZGE+ZFESZIEiZNVKZdICZfomcaXiYEzmYE0KYE0aYE0aYEzqYEzyYE0CYE0aYE0aYE0SYE0CYE0CYFkaYGk2YGk2YFkmYE0eYE0eYGUyZGk2YGk2ZFECZFECZFEGZFEaZFEeZFEOZFECZEzmYFEGYFEaZFEaZFDyZOFWZdoGZdoGZcH+VdICYb3yYb32Yb32Yb32Yb32Yb32Yb32Yb32Yb32Yb32Yb32Yb32Yb32Yb36Yb36Yb32Yb36Zb36ZcH6Zb36YcH6Yb32Zb32Zb32Zb36Zb36Zb32Zb32Zb32Zb32Zb32Zb32Zb32Zcn+ZdoGZU2qHPkxiYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYHOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOOYXOPYXOPGyY3"}, "sb-goldpot": {"w": 38, "h": 9, "ox": -1, "oy": 31, "rgb": "foCOdneIdmxudmtsaV9lTkdYcnuTdoGJdoF6doGGdoGKdoGMdoGMdoGMdoGGdoF+doFrdnljdnRbdnRRdnRLdndFdno9dnQ9dnQ9dnU9dno9doBhdn5Ydno/b22GW0pXVT9EdnR6dn6Sdn2RdniHdneGfnyIdnB+dmtrYFZcXFdiZGh9dH+Jdn9/dn51doF+doF/doGAdoGAdn59dn94doBydnJjdm5ddmxXdmxNdmxHdmxCdms9dmk9dmQ9dmQ9dm89dn5udn5hdno9c2pwZl1pXFFhWEhVb3B+dniEdnJ9dneHfnqEdmt2dmppUEZOUk9fdoGZdoF9dn10dnlvdoB2dn92doB2doF2dntwdnxsdn5odmpddmlZdmhTdmZKdmRFdmJBdmA+dl89dlc9dlY9dmc9dnp0dntldnY9dmdebmt2YWB3QSU3amNqdnJ3dm51dneGfnmBdmt2dmppUEJOUktfdoGZdoFpdndhdm9fdnprdnZrdnhrdoFrdntldndhdnRddnpXdnZTdm9PdmBKdlVFdllEdmBEdlo9dlE9dlI9dmc9dnJjdmxYdmA9dmdebmt2YWB2QSU3alpbdmtqdm51dnaBfnmBdmt2dmdsTEJPTktedoGZcXhyc3VwdnJwdnVcdm5cdmpcdmhcdmdWdmZVdmVUdmtSdmtOdmhMdmBKdl1FdlpEdlZEdlpCdl5XdmVodnVzdnyIdnmDdnRzdnF2bm9/YGB2PCU3aVxddmxtdm51dnWCfnmCdmx3dmdtSkBOTElddoGZb3d/cnV5dnRydnJTdmlTdmJTdlxTdlxPdlxOdlxOdl5Odl1MdltKdldKdlZHdltSdmNgdlVEdl1VdmVjdnJsdnqEdniCdnJ4cXKBaWuBXFpzOCU3aFxedm1udm92dnWEfnuFdm54dmdtRjxLSUdadoGZb3uTcneCdnNudm1KdmRKdl1KdlNKdlNKdlNKdlNKdk1KdkhKdkZKdkZKdkFKdlxsdn+Wdk1EdlVAdls9dmA9dnBjdmxmdmBeaG2FYWJ9VFBsNCU3Z1xedm1vdnF5dniIbWx9dm56dmZuc2VoYVVbPjFDcHmQcn2Ub3mPb22BdGlsdmNadllEdklEdk1EdlJEdkdEdjpIdjRKdjRKdjlFdjlGdjlJdl9EdlxAdltEdmBcdnWGcHSLaWyDXFt5Sj1VRzRDcWVmdWhpdmxxdnJ9VF94QENWZGN2aF5rbGFnZlpfVUhTVlNmZGl/cn2Vb3SMb219b2lxb2Rmcllmclpmcl1mcldmclFpck5qck5qclFnclBmck9mcmRmcmJlcWFnb2Rzb26HamuGYmN/Sz5WUUJRWkpSbWJmamJpZ2NwZGV4HyU0"}},STRIP_TH=0.9;
+function stripPrep(c){if(c.T)return c.T;const rgb=b64d(c.rgb),n=c.w*c.h,pts=[];for(let y=0;y<c.h;y++)for(let x=y%2;x<c.w;x+=2)pts.push(y*c.w+x);return c.T={rgb,n,pts}}
+function stripAt(cy,c,T,x,y,full){const W=cy.g.w,A=cy.rgba,K=full?6:1,S5=new Float64Array(K*5),idx=full?null:T.pts,n=full?T.n:idx.length;
+  for(let q=0;q<n;q++){const k=full?q:idx[q],i=((y+((k/c.w)|0))*W+x+k%c.w)*4,j=k*3,r=A[i],g=A[i+1],b=A[i+2],tr=T.rgb[j],tg=T.rgb[j+1],tb=T.rgb[j+2];
+    for(let ch=0;ch<K;ch++){const a=ch===0?r*0.3+g*0.59+b*0.11:ch===1?r:ch===2?g:ch===3?b:ch===4?r-g:b-g,t=ch===0?tr*0.3+tg*0.59+tb*0.11:ch===1?tr:ch===2?tg:ch===3?tb:ch===4?tr-tg:tb-tg,o=ch*5;
+      S5[o]+=a;S5[o+1]+=t;S5[o+2]+=a*a;S5[o+3]+=t*t;S5[o+4]+=a*t}}
+  const q=ch=>pearS(n,S5[ch*5],S5[ch*5+1],S5[ch*5+2],S5[ch*5+3],S5[ch*5+4]);const f=q(0);if(!full)return f;
+  return Math.min(((q(1)+q(2)+q(3))/3+(q(4)+q(5))/2)/2,f)}
+// rows: icon tops (inside the buff area) where icons are; none known: look everywhere
+function stripFind(cy,c,rows){const T=stripPrep(c),W=cy.g.w,H=cy.g.h,ys=new Set();
+  if(rows&&rows.length){for(const r of rows)for(let d=-3;d<=3;d++){const y=r+c.oy+d;if(y>=0&&y+c.h<=H)ys.add(y)}}else for(let y=0;y+c.h<=H;y+=2)ys.add(y);   // no rows given: everywhere (slow, tests only)
+  const cand=[];for(const y of ys)for(let x=0;x+c.w<=W;x+=2){const f=stripAt(cy,c,T,x,y,false);if(f>0.6)cand.push({f,x,y})}
+  cand.sort((a,b)=>b.f-a.f);let best=null;
+  for(const k of cand.slice(0,4))for(let y=k.y-1;y<=k.y+1;y++)for(let x=k.x-1;x<=k.x+1;x++){if(x<0||y<0||x+c.w>W||y+c.h>H)continue;const sc=stripAt(cy,c,T,x,y,true);if(!best||sc>best.s)best={s:sc,x:x-c.ox,y:y-c.oy}}
+  return best}
 function buffResolve(cy,res){const L=db.calib.buffs;
   if(cy.R){const cand={};
     cy.R.forEach((_,j)=>{let top=null,s1=-2,s2=-2;for(const b of L){const v=cy.dim[b.id]&&cy.dim[b.id][j];if(!v)continue;if(v.s>s1){s2=s1;s1=v.s;top={b,v}}else if(v.s>s2)s2=v.s}
       if(top&&s1>=DIM_TH&&s1-s2>=DIM_GAP&&(!cand[top.b.id]||cand[top.b.id].s<s1))cand[top.b.id]=Object.assign({j},top.v)});   // a countdown icon is the buff that fits it best, by a clear gap
     for(const b of L){const c=cand[b.id],r=res[b.id];if(c&&!(r&&r.score>=S.buffThresh)){const p=buffPrep(b);res[b.id]={score:c.s,x:cy.g.x+c.x,y:cy.g.y+c.y,w:p.w,h:p.h,dim:true,j:c.j}}}}
+  {const rows=[...new Set([...L.map(b=>res[b.id]).filter(r=>r&&r.x!=null&&!r.dim&&r.score>=S.buffThresh).map(r=>r.y-cy.g.y),
+      ...L.map(b=>bLast[b.id]).filter(q=>q&&q.pos&&Date.now()-(q.posT||0)<16*MIN).map(q=>q.pos.y-cy.g.y),
+      ...(cy.R||[]).map(R=>Math.round((R.sl.y0+R.sl.y1)/2)-20)].map(Math.round))];   // a countdown's numbers sit 20 px below the icon top
+    if(rows.length)
+    for(const b of L){const c=CDSTRIP[b.id],r=res[b.id];if(!c||(r&&r.x!=null&&r.score>=(r.dim?DIM_TH:S.buffThresh)))continue;   // found already
+      const m=stripFind(cy,c,rows);if(m&&m.s>=STRIP_TH){const p=buffPrep(b);res[b.id]={score:m.s,x:cy.g.x+m.x,y:cy.g.y+m.y,w:p.w,h:p.h,dim:true,strip:true}}}}
   // one icon is only one buff: if two buffs found the same icon, the better match keeps it
   const on=[];for(const b of L){const r=res[b.id];if(!r||r.x==null)continue;const th=r.dim?DIM_TH:S.buffThresh;if(r.score>=th)on.push({r,q:(r.score-th)/(1-th)})}
   on.sort((a,b)=>b.q-a.q);const kept=[];
@@ -1048,12 +1072,22 @@ function doorCheck(){const g=(db.calib.buffs||[]).find(b=>b.guard),h=H.door;
   if(!g||!S.doorAlarm||!active||testMode){if(h&&h.on){h.on=false;renderWarn()}doorMiss=0;return}
   if(buffOn[g.id]){doorMiss=0;active.doorSeen=true;if(h&&h.on){h.on=false;renderWarn()}return}
   if(ldActive||Date.now()-ldStartT<45000||blackSince||(H.frames&&H.frames.on))return;   // don't trust a covered or broken capture
-  if(++doorMiss>=2){setH('door',true,[active.doorSeen?'Your door pot (Aurelia\'s Elixir) ran out!':'No door pot (Aurelia\'s Elixir) on!']);active.doorWarn=true;save()}}
+  if(++doorMiss>=(bLast[g.id]&&bLast[g.id].amb?3:2)){setH('door',true,[active.doorSeen?'Your door pot (Aurelia\'s Elixir) ran out!':'No door pot (Aurelia\'s Elixir) on!']);active.doorWarn=true;save()}}
 // Running out shows a yellow countdown on the icon first (its numbers say exactly when it ends), but a buff you remove
 // (or a door pot that pops) vanishes straight from bright. So a buff that's gone while the buff bar is plainly in view
 // (the buffs next to it still where they were, or the icons moved over to fill its spot) is off right away. When
 // nothing at all is found (a window over the bar), or it can't tell, it stays on for up to a minute.
 const bLast={};
+// its countdown is over: gone now means it ran out
+function cdOver(b,L,now){return !!((L.end&&now>=L.end-2000)||(L.cdStart&&now>=L.cdStart+Math.min(b.cdAt||599,900)*1000))}
+// an icon's frame (dark outline all the way round) where this icon was: something sits in its spot now
+function frameAt(cy,p){if(!cy||!cy.rgba||!p)return false;const W=cy.g.w,H=cy.g.h,A=cy.rgba,x0=p.x-cy.g.x-4,y0=p.y-cy.g.y-3,x1=x0+43,y1=y0+44;
+  if(x0<1||y0<1||x1+1>=W||y1+1>=H)return false;const dk=(x,y)=>{const i=(y*W+x)*4;return A[i]+A[i+1]+A[i+2]<170},d3=(x,y,h)=>h?dk(x-1,y)||dk(x,y)||dk(x+1,y):dk(x,y-1)||dk(x,y)||dk(x,y+1);let n=0,t=0;
+  for(let y=y0+2;y<y1-1;y++){t+=2;n+=d3(x0,y,1)+d3(x1,y,1)}for(let x=x0+2;x<x1-1;x++){t+=2;n+=d3(x,y0,0)+d3(x,y1,0)}return n/t>=0.8}
+// a buff whose countdown began less than ~10 min ago, or popped about one buff-length ago, is in its last 10 minutes
+function cdHold(b,L,now){const cd=(Math.min(b.cdAt||599,900)+40)*1000,dur=Math.min(Math.max(b.dur||1800,120),4*3600)*1000;
+  if(L.cdStart&&now<L.cdStart+cd)return true;
+  return !!(L.fresh&&now>=L.fresh+dur-cd-60000&&now<L.fresh+dur+30000)}
 function slIn(cy,sl,bx,pad){const cx=cy.g.x+(sl.x0+sl.x1)/2,cc=cy.g.y+(sl.y0+sl.y1)/2;return cx>=bx.x-pad&&cx<bx.x+bx.w+pad&&cc>=bx.y-pad&&cc<bx.y+bx.h+pad}
 function applyBuffs(res,now,cy){const BL=db.calib.buffs,R=cy&&cy.R?cy.R:[],used=new Set(),st={};let learn=false;
   for(const b of BL){const r=res[b.id];let k=null;   // right now: bright, on a countdown, or not found
@@ -1071,12 +1105,15 @@ function applyBuffs(res,now,cy){const BL=db.calib.buffs,R=cy&&cy.R?cy.R:[],used=
   const covered=!BL.some(b=>st[b.id])&&BL.some(b=>bLast[b.id]&&now-(bLast[b.id].bright||0)<120000);   // not one buff found, a moment ago they were: something is over the buff bar
   const mv=o=>{const L=bLast[o.id],r=res[o.id];return L&&L.pos&&r&&st[o.id]&&st[o.id].bright?Math.hypot(r.x-L.pos.x,r.y-L.pos.y):null};   // how far a bright buff moved since last time
   const shifted=BL.some(o=>{const d=mv(o);return d!=null&&d>=20}),stay=new Set(BL.filter(o=>{const d=mv(o);return d!=null&&d<=6}).map(o=>o.id));
+  const still=BL.filter(o=>{const L=bLast[o.id],r=res[o.id];return L&&L.pos&&r&&st[o.id]&&r.x!=null&&Math.hypot(r.x-L.pos.x,r.y-L.pos.y)<=6}).map(o=>({id:o.id,x:bLast[o.id].pos.x,y:bLast[o.id].pos.y}));   // found, and not moved
+  const gone=BL.filter(o=>!st[o.id]&&buffOn[o.id]).length;   // on until now, not found this time
   for(const b of BL){const r=res[b.id],k=st[b.id],L=bLast[b.id]=bLast[b.id]||{},was=buffOn[b.id];if(r)scores['b:'+b.id]=r;let seen=false,sl=null;
     if(k&&k.bright){seen=true;
-      if((L.cdT&&now-L.cdT<45000)||(was===false&&L.offT&&now-L.offT<60000)){L.fresh=now;L.end=0;L.pend=null}   // bright again right after its countdown or running out: used again
+      if((L.cdT&&now-L.cdT<45000)||was===false){L.fresh=now;L.end=0;L.pend=null;L.cdStart=0}   // bright again right after its countdown or running out: used again
       L.bright=now;L.pos={x:r.x,y:r.y,w:r.w,h:r.h};L.posT=now;L.alt=r.alt||0}
     else if(k&&(k.cd!=null||k.dim)){sl=k.cd!=null?R[k.cd].sl:null;seen=!(L.end&&now>L.end+15000);   // past its known end: that countdown is another buff's
-      if(seen){L.cdT=now;L.posT=now;if(!k.pos&&r)L.pos={x:r.x,y:r.y,w:r.w,h:r.h};
+      if(seen){L.cdT=now;L.posT=now;if(!L.cdStart)L.cdStart=now;   // when this countdown began
+        if(!k.pos&&r)L.pos={x:r.x,y:r.y,w:r.w,h:r.h};
         if(sl&&sl.s!=null){const e=now+sl.s*1000,p=L.pend;
           if(p&&Math.abs(e-p.e)<=4000&&now-p.t<=40000){L.end=e;   // two readings agree
             if(L.bright&&p.t-L.bright<=25000&&p.x&&sl.exact&&p.s>(b.cdAt||0)&&p.s<=30*60){b.cdAt=p.s;learn=true}   // the first number after bright = where the countdown starts
@@ -1085,7 +1122,10 @@ function applyBuffs(res,now,cy){const BL=db.calib.buffs,R=cy&&cy.R?cy.R:[],used=
     let on=seen;if(!on&&was){const last=Math.max(L.bright||0,L.cdT||0),near=L.pos&&BL.some(o=>o!==b&&stay.has(o.id)&&bLast[o.id].pos&&Math.hypot(bLast[o.id].pos.x-L.pos.x,bLast[o.id].pos.y-L.pos.y)<=150);
       if(L.end&&now<L.end+3000)on=true;   // its countdown said it still has time
       else if(covered)on=now-last<3*MIN;   // a window over the whole bar
-      else if(shifted||near)on=false;   // the bar is in view and it's not there: removed, popped or ran out
+      else if(shifted||(b.guard&&frameAt(cy,L.pos))){on=false;L.amb=0}   // the icons moved over into its spot (for the door pot: another icon sits there now): removed, popped or ran out
+      else if(!cdOver(b,L,now)&&(gone>=2||(L.pos&&still.some(o=>o.id!==b.id&&Math.abs(o.y-L.pos.y)<12&&o.x<L.pos.x-10)))){on=now-last<3*MIN;L.amb=0}   // a window over part of the bar
+      else if(!b.guard&&cdHold(b,L,now))on=true;   // in its last 10 minutes: a dim countdown icon we just couldn't read this time (never the door pot: gone = ding dong)
+      else if(near){on=false;L.amb=1}   // the bar is in view, it's not there, and it's not running out yet: removed (or covered, can't tell: one more check first)
       else on=now-last<60000}   // can't tell: give it a minute
     if(was&&!on)L.offT=now;buffOn[b.id]=on;
     if(r){r.hid=on&&!seen;r.left=L.end&&L.end>now?L.end-now:null;r.cdTxt=sl&&sl.txt||null;r.estLeft=!r.left&&L.fresh&&b.dur?L.fresh+b.dur*1000-now:null}}
@@ -1101,11 +1141,12 @@ function applyBuffs(res,now,cy){const BL=db.calib.buffs,R=cy&&cy.R?cy.R:[],used=
   for(const b of db.calib.buffs){const e=bf[b.id]=bf[b.id]||[0,0];e[1]++;if(buffOn[b.id])e[0]++}
   save()}
 // A Remind Me buff that was on in this run and then runs out gets one reminder (not in the last 2 minutes).
+// each missing buff is said once; it can be said again only after you pop it again (seen bright)
 function ranOutCheck(now){if(!S.buffRemind)return;const seen=active.bSeen=active.bSeen||{},miss=active.bMiss=active.bMiss||{},told=active.bTold=active.bTold||{};
   const bad=ldActive||now-ldStartT<45000||blackSince||(H.frames&&H.frames.on),out=[];
-  for(const b of db.calib.buffs){if(!b.remind)continue;if(buffOn[b.id]){seen[b.id]=1;miss[b.id]=0;told[b.id]=0;continue}if(bad||!seen[b.id]||told[b.id])continue;if((miss[b.id]=(miss[b.id]||0)+1)>=2)out.push(b)}
+  for(const b of db.calib.buffs){if(!b.remind)continue;if(buffOn[b.id]){seen[b.id]=1;miss[b.id]=0;if(told[b.id]&&((bLast[b.id]&&bLast[b.id].bright)||0)>told[b.id])told[b.id]=0;continue}if(bad||!seen[b.id]||told[b.id])continue;if((miss[b.id]=(miss[b.id]||0)+1)>=(bLast[b.id]&&bLast[b.id].amb?3:2))out.push(b)}
   const ts=tStart(active),left=ts==null?null:S.sessionLen*MIN-(now-ts);
-  if(out.length&&(left==null||left>2*MIN)){for(const b of out)told[b.id]=1;const names=out.map(b=>b.name).join(', ');alarm.buffSay(out);toast('Buff missing: '+names);notify2('Buff ran out',names);save()}}
+  if(out.length&&(left==null||left>2*MIN)){for(const b of out)told[b.id]=now;const names=out.map(b=>b.name).join(', ');alarm.buffSay(out);toast('Buff missing: '+names);notify2('Buff ran out',names);save()}}
 const bIcon={};
 function buffImg(b){const k=b.id+':'+b.rgb.length;if(bIcon[k])return bIcon[k];const rgb=b64d(b.rgb),c=document.createElement('canvas');c.width=b.w;c.height=b.h;const x=c.getContext('2d'),d=x.createImageData(b.w,b.h);
   for(let i=0;i<b.w*b.h;i++){d.data[i*4]=rgb[i*3];d.data[i*4+1]=rgb[i*3+1];d.data[i*4+2]=rgb[i*3+2];d.data[i*4+3]=255}x.putImageData(d,0,0);return bIcon[k]=c.toDataURL('image/png')}
@@ -1403,7 +1444,7 @@ function renderRun(a){
   $('#rXin').textContent=r&&r.expStart!=null?+(+r.expStart).toFixed(3)+'%':'-';
   $('#rXnow').textContent=r&&hud.exp!=null?fmtX(hud.exp):'-';
   const td=a.days.find(d=>d.start===mday(now)),n=td?td.runs.length:0;$('#rToday').textContent=n;
-  {const g=expGained(mday(now),Infinity,xpFresh());$('#rXday').innerHTML=g.tot>0?esc(xpFmt(g))+(g.share!=null?` <small class="mute">(${g.share}%)</small>`:''):'-'}
+  {const g=expGained(mday(now),Infinity,xpFresh());$('#rXday').textContent=g.tot>0?xpFmt(g):'-';$('#rXdayS').innerHTML=g.tot>0?(g.share!=null?`<span>${+g.share}% training</span>`:'')+(g.lv>0?`<span class="lvup">+${+g.lv} Lvl</span>`:''):''}
   setTip('#rTodayL',`${n} run${n===1?'':'s'} since the 00:00 UTC reset, ${hm(a.todayFarm)} in Proving Fields.`);
 }
 const RANGES={today:[0,'since today\'s reset (00:00 UTC)'],'24h':[86400000,'in the last 24 hours'],'7d':[7*86400000,'in the last 7 days'],'30d':[30*86400000,'in the last 30 days'],all:[Infinity,'all time']};
@@ -1425,7 +1466,7 @@ function renderStats(a){
     ['Median Gap',gaps.length?hm(median(gaps.map(g=>g.wall))):'-',gaps.length?gaps.length+' gaps':'',`The middle gap between LDs, ${rl}. Half the gaps were shorter, half longer.`],
     ['Runs',runs.length,early?early+' left early':'',`30 minute runs ${rl}.\nLeft early = shorter than ${S.earlyMin} min.`],
     ['Farm Time',hm(farmT),'','Time spent inside Proving Fields '+rl+'.'],
-    (()=>{const g=expGained(from,Infinity,xpFresh());return['EXP Gained',xpFmt(g),g.tot>0?'+'+g.tr.toFixed(2)+'% training ('+xpShare(g)+')':'',`All EXP gained ${rl} (training, dailies, Infinite Dungeon...), counting level ups.\nTraining: ${gains.length?'+'+gsum.toFixed(2)+'% in '+gains.length+' runs (+'+(gsum/gains.length).toFixed(2)+'% per run)':'none'}${g.share!=null?' = '+g.share+'% of it':''}.`]})(),
+    (()=>{const g=expGained(from,Infinity,xpFresh());return['EXP Gained',xpFmt(g),g.tot>0?'+'+g.tr.toFixed(2)+'% training ('+xpShare(g)+')'+xpLv(g):'',`All EXP gained ${rl} (training, dailies, Infinite Dungeon...), counting level ups.\nTraining: ${gains.length?'+'+gsum.toFixed(2)+'% in '+gains.length+' runs (+'+(gsum/gains.length).toFixed(2)+'% per run)':'none'}${g.share!=null?' = '+g.share+'% of it':''}.`]})(),
     (()=>{const c={};for(const x of L)if(x.shape)c[x.shape.type]=(c[x.shape.type]||0)+1;const k=Object.keys(c).sort((p,q)=>c[q]-c[p]);return['Shapes',k.length?k[0]:'-',k.length?k.slice(0,3).map(t=>t+' ×'+c[t]).join(', '):'',k.length?'Mini game shapes '+rl+':\n'+k.map(t=>t+': '+c[t]).join('\n'):'Mini game shapes get read during the countdown. None yet '+rl+'.']})(),
     ['First LD of the Day',fod.length?'~'+hm(median(fod)):'-',fod.length?fod.length+' days':'',`How long you usually farm before the first LD of a game day (median), ${rl}. Days reset at 00:00 UTC.`]
   ];
@@ -1445,7 +1486,7 @@ function renderRuns(){
   const D=days().reverse(),now=Date.now();let h='';
   for(const d of D){if(!d.runs.length)continue;const runs=[...d.runs].reverse(),lds=d.lds.length;
     const gsum=runs.reduce((s,r)=>s+(gain(r)>0?gain(r):0),0);
-    h+=`<tr class="dayrow"><td colspan="10"><div class="dayline"><b>${esc(mdayL(d.start))}</b><span>${runs.length} run${runs.length>1?'s':''}</span><span>${lds} LD${lds===1?'':'s'}</span><span>${hm(farm(d.start,d.end))} farmed</span>${(()=>{const g=expGained(d.start,d.end,xpFresh());return g.tot>0?`<span class="xp" data-tip="EXP that day: +${g.tr.toFixed(2)}% from training, +${g.tot.toFixed(2)}% from everything (dailies, Infinite Dungeon...).">+${g.tr.toFixed(2)}% training · +${g.tot.toFixed(2)}% total <b>(${g.share}%)</b></span>`:''})()}</div></td></tr>`;
+    h+=`<tr class="dayrow"><td colspan="10"><div class="dayline"><b>${esc(mdayL(d.start))}</b><span>${runs.length} run${runs.length>1?'s':''}</span><span>${lds} LD${lds===1?'':'s'}</span><span>${hm(farm(d.start,d.end))} farmed</span>${(()=>{const g=expGained(d.start,d.end,xpFresh());return g.tot>0?`<span class="xp" data-tip="EXP that day: +${g.tr.toFixed(2)}% from training, +${g.tot.toFixed(2)}% from everything (dailies, Infinite Dungeon...).">+${g.tr.toFixed(2)}% training · +${g.tot.toFixed(2)}% total <b>(${g.share}%)</b>${xpLv(g)}</span>`:''})()}</div></td></tr>`;
     runs.forEach((r,i)=>{const len=(r.end??now)-r.start,prev=runs[i+1],brk=prev&&prev.end?r.start-prev.end:null;
       const tags=(r.end==null?'<span class="tag ok">Live</span>':'')+(r.partial?'<span class="tag">Partial</span>':'')+(isEarly(r)?'<span class="tag bad">Left Early</span>':'')+(r.cut?'<span class="tag" data-tip="Split at the 00:00 UTC reset. The rest of this run is in the next day.">Reset Cut</span>':'')+(r.ds?'<span class="tag" data-tip="Continued from before the 00:00 UTC reset.">After Reset</span>':'');
       const gv=gain(r),gn=gv==null?'-':gv>=0?'+'+gv.toFixed(2)+'%':'check';
@@ -1661,15 +1702,15 @@ function expTimeline(){const by={},add=(n,t,L,p)=>{if(!n||!L||p==null||!(p>=0&&p
   for(const c of db.checkins)add(c.char,c.t,c.level,c.pct);for(const o of db.expSeen||[])add(o.c,o.t,o.L,o.p);
   for(const n in by)by[n].sort((a,b)=>a.t-b.t);return by}
 let xpTL=null,xpTLt=0;
-function expGained(from,to,tl){const by=tl||xpTL;let tot=0;for(const n in by){let hw=null;for(const o of by[n]){if(!hw){hw=o;continue}
-    if(o.pos>hw.pos){if(o.t>=from&&o.t<to)tot+=(o.L-hw.L)*100+o.p-hw.p;hw=o}}}
+function expGained(from,to,tl){const by=tl||xpTL;let tot=0,lv=0;for(const n in by){let hw=null;for(const o of by[n]){if(!hw){hw=o;continue}
+    if(o.pos>hw.pos){if(o.t>=from&&o.t<to){tot+=(o.L-hw.L)*100+o.p-hw.p;lv+=o.L-hw.L}hw=o}}}
   const tr=SES().filter(r=>r.start>=from&&r.start<to).map(gain).filter(g=>g!=null&&g>=0).reduce((a,g)=>a+g,0);tot=Math.max(tot,tr);
-  return{tot,tr,share:tot>0?Math.round(tr/tot*100):null}}
+  return{tot,tr,lv,share:tot>0?Math.round(tr/tot*100):null}}
 function xpFresh(){const now=Date.now();if(!xpTL||now-xpTLt>5000){xpTL=expTimeline();xpTLt=now}return xpTL}
-const xpFmt=g=>g.tot>0?'+'+g.tot.toFixed(2)+'%':'-',xpShare=g=>g.share!=null?g.share+'%':'';
+const xpLv=g=>g.lv>0?' · +'+g.lv+' Lvl':'',xpFmt=g=>g.tot>0?'+'+g.tot.toFixed(2)+'%':'-',xpShare=g=>g.share!=null?g.share+'%':'';
 const weekStart=t=>{const d=mday(t),w=new Date(d).getUTCDay();return d-((w-4+7)%7)*DAY},monthStart2=t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)};   // Maple's week starts Thursday 00:00 UTC
 function renderXP(){const el=$('#xpCount');if(!el)return;xpFresh();const now=Date.now(),P=[['Today',mday(now),'since the 00:00 UTC reset'],['This Week',weekStart(now),'since Thursday 00:00 UTC'],['This Month',monthStart2(now),'since the 1st (UTC)'],['All Time',0,'everything Maple Watch has seen']];
-  const h=P.map(([k,f,d])=>{const g=expGained(f,Infinity);return`<div class="st" data-tip="${esc(`EXP gained ${d}, from everything: training, dailies, Infinite Dungeon, quests...\nTraining (Proving Fields runs): ${g.tr>0?'+'+g.tr.toFixed(2)+'%':'none'}${g.share!=null?' = '+g.share+'% of it':''}.\n+100% = one level.`)}"><span class="lbl">${k}</span><div class="v num">${xpFmt(g)}</div><div class="s">${g.tot>0?`+${g.tr.toFixed(2)}% training <b class="xps">(${xpShare(g)})</b>`:''}</div></div>`}).join('');
+  const h=P.map(([k,f,d])=>{const g=expGained(f,Infinity);return`<div class="st" data-tip="${esc(`EXP gained ${d}, from everything: training, dailies, Infinite Dungeon, quests...\nTraining (Proving Fields runs): ${g.tr>0?'+'+g.tr.toFixed(2)+'%':'none'}${g.share!=null?' = '+g.share+'% of it':''}.\n+100% = one level.${g.lv>0?'\nLevel ups: '+g.lv:''}`)}"><span class="lbl">${k}</span><div class="v num">${xpFmt(g)}</div><div class="s">${g.tot>0?`+${g.tr.toFixed(2)}% training <b class="xps">(${xpShare(g)})</b>${xpLv(g)}`:''}</div></div>`}).join('');
   if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 function runAbs(r){if(r.expStart==null||r.expEnd==null||!r.level)return null;const L1=r.level,L0=r.levelStart||(L1-(r.lvl||0)),a=posOf(L0,r.expStart),b=posOf(L1,r.expEnd);return a==null||b==null||b<a?null:b-a}
 // Level difference bonus: GMS EXP multiplier by character level vs monster level (maplestorywiki "Experience").
@@ -2000,7 +2041,7 @@ let tick=0;setInterval(()=>{const a=analyze();renderTop();renderNext(a);renderRu
   if(active&&mday(Date.now())!==mday(active.start))splitAtReset(Date.now());
   healthTick()},1000);
 $('#worldSel').value=S.world;renderSettings();showTab(S.tab||'history');showApp(S.app);renderTargets();renderAll();
-window.LDW={readTimeLeft,tStart,get scores(){return scores},get hud(){return hud},parseExpText,noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance,get voices(){return {VOICE,REMV,LOOTV}},S,charConfirm,cdNumbers,textSlots,applyBuffs,bLast,buffOn,PG,pgFind,pgScan,pgMissing,get pgS(){return pgS},buffCycleStart,buffFind,dimFind,buffResolve,expSane,expTake,lvlFix,gain};
+window.LDW={readTimeLeft,tStart,get scores(){return scores},get hud(){return hud},parseExpText,noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance,get voices(){return {VOICE,REMV,LOOTV}},S,charConfirm,cdNumbers,textSlots,applyBuffs,bLast,buffOn,PG,pgFind,pgScan,pgMissing,get pgS(){return pgS},buffCycleStart,buffFind,dimFind,buffResolve,stripFind,CDSTRIP,frameAt,expSane,expTake,lvlFix,gain};
 }
 </script>
 </body>

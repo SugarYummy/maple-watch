@@ -612,11 +612,18 @@ function scoreMap(f,fw,fh){const c=db.calib,o={};
 function farmingNow(now){if(active)return true;const l=db.sessions[db.sessions.length-1];return!!(l&&l.end&&now-l.end<30000)}
 function scoreLD(f,fw,fh){let best=null;for(const t of db.calib.ld){const r=checkTpl(f,fw,fh,t,S.ldMargin);scores[t.id]=r;if(!best||r.score>best.score)best=r}return best}
 
+// The live game always moves somewhere (mobs, effects, your character, the minimap). A picture that hasn't changed at all
+// for 2.5 s is an old frame the capture is holding while MapleStory is in the background.
+const stC=document.createElement('canvas');stC.width=96;stC.height=54;const stX=stC.getContext('2d',{willReadFrequently:true});let stPrev=null,lastChangeT=0,pfFirst=null,entrT=0;
+function stillTick(f,now){stX.drawImage(f,0,0,96,54);const d=stX.getImageData(0,0,96,54).data;let ch=0;
+  if(stPrev){for(let i=0;i<d.length&&ch<3;i+=4)if(Math.abs(d[i]-stPrev[i])+Math.abs(d[i+1]-stPrev[i+1])+Math.abs(d[i+2]-stPrev[i+2])>=6)ch++}else ch=3;
+  stPrev=d;if(ch>=3)lastChangeT=now}
+const picStill=now=>mode==='screen'&&!!lastChangeT&&now-lastChangeT>2500;
 function process(f){
   const[fw,fh]=dims(f);if(!fw||!fh)return;
   fW=fw;fH=fh;lastFrameT=Date.now();
   const t0=performance.now(),now=Date.now();
-  if(t0-lastMapT>=500){lastMapT=t0;const m=scoreMap(f,fw,fh);if(testMode)mapNow=m;else updateRun(m,now)}
+  if(t0-lastMapT>=500){lastMapT=t0;if(mode==='screen')stillTick(f,now);const m=scoreMap(f,fw,fh);if(testMode)mapNow=m;else updateRun(m,now)}
   let best=scoreLD(f,fw,fh);ldScore=best?best.score:null;
   if(best&&!testMode&&S.ldFarmOnly&&!ldActive&&!farmingNow(now))best=null,ldStreak=0;   // not farming: an LD can't come, so a look-alike window (upgrades, cubes) is ignored
   if(best){const hit=best.score>=S.ldThresh;if(hit){ldStreak++;ldSeen=now}else ldStreak=0;
@@ -702,15 +709,18 @@ function tallyMap(m,now){const a=active,mt=a.mt=a.mt||{};if(a.mapT!=null&&a.mapK
   const pick=best&&bv>=0.25*tot?best:(gen||best);if(pick&&pick!==a.map)a.map=pick}
 function updateRun(m,now){
   if(m===undefined){mapNow=undefined;return}
+  const live=!picStill(now);
   if(m){mapSeen=now;mapNow=m;
+    if(!active&&mode==='screen'){if(!live)return;if(!pfFirst||now-pfFirst.t>2000)pfFirst={t:now};if(!(lastChangeT>pfFirst.t))return;now=pfFirst.t;pfFirst=null}   // seen, and the picture moved since: it's live
     if(!active){const last=db.sessions[db.sessions.length-1];
       if(last&&last.end&&!last.cut&&!last.entr&&inW(last)&&mapTier(last.map)===mapTier(m)&&now-last.end<3*MIN&&last.end-dStart(last)<(S.sessionLen+1)*MIN){last.end=null;active=last}
       else{missSince={};pfHist=[];uiMissSince=0;expFix=null;expOcrT=0;doorMiss=0;lastBuffT=-1e9;runCountdown();active={id:uid(),w:S.world,start:now,end:null,map:m,partial:now-capStart<8000,party:S.lastParty,buffs:null,expStart:null,expEnd:null,note:''};db.sessions.push(active)}
       save();renderAll()}
     active.last=now;tallyMap(m,now);if(mday(now)!==mday(active.start))splitAtReset(now)}
-  else{mapNow=null;if(active&&(entrN>=2||now-mapSeen>S.exitGraceSec*1000)){if(entrN>=2)slog('Entrance: run ended');leaveRun()}}   // the Entrance ends it right away
+  else{mapNow=null;pfFirst=null;if(entrN===1)entrT=now;const entr=entrN>=2&&(mode!=='screen'||lastChangeT>entrT);   // the Entrance, and the picture moved since: you really left
+    if(active&&live&&(entr||now-mapSeen>S.exitGraceSec*1000)){if(entr)slog('Entrance: run ended');leaveRun(entr)}}   // the Entrance ends it right away
 }
-function leaveRun(){if(!active)return;if(entrN>=2)active.entr=true;else slog('map name gone '+S.exitGraceSec+' s: run ended');if(entrN>=2&&!active.doneSnd&&!testMode&&S.doneSound)alarm.done();endRun()}
+function leaveRun(e){if(!active)return;if(e)active.entr=true;else slog('map name gone '+S.exitGraceSec+' s: run ended');if(e&&!active.doneSnd&&!testMode&&S.doneSound)alarm.done();endRun()}
 function splitAtReset(now){const k=mday(now),o=active;if(!o||mday(o.start)===k)return;o.end=k;o.cut=true;
   const n={id:uid(),w:o.w||S.world,start:k,ds:dStart(o),clock:o.clock,end:null,map:o.map,partial:o.partial,party:o.party,partyManual:o.partyManual,pr:o.pr?{...o.pr}:undefined,buffs:null,
     expStart:o.expEnd!=null?o.expEnd:hud.exp!=null?+hud.exp.toFixed(3):null,expEnd:o.expEnd??null,note:'',char:o.char,levelStart:o.level,level:o.level,lvlCk:0,buffChecked:o.buffChecked,buffMiss:o.buffMiss,last:now,
@@ -917,15 +927,17 @@ function renderProg(){const el=$('#progCard');if(!el)return;const p=db.prog,live
 const BORD=['wap','exp50','x3','red','blue','green','gold','vip'];
 const bKey=b=>{const n=b.name||'';return /wap/i.test(n)?'wap':/50\s*%/.test(n)?'exp50':/3\s*x|x\s*3/i.test(n)?'x3':/vip/i.test(n)?'vip':/door/i.test(n)?null:/red|blue/i.test(n)&&/pot/i.test(n)?((bLast[b.id]||{}).alt?'blue':'red'):/green/i.test(n)?'green':/gold/i.test(n)?'gold':null};   // the blue pot is Red/Blue Pot's 2nd look
 const pgList=a=>a.length<2?a.join(''):a.length===2?a[0]+' and '+a[1]:a.slice(0,-1).join(', ')+', and '+a[a.length-1];
-function hudTick(f,fw,fh,now){pgTick(f,fw,fh,now);tlTick(f,fw,fh,now);whTick(now);timerTick(now);doneTick(now);frTick();
+function hudTick(f,fw,fh,now){const still=picStill(now);if(still&&!stillLog){stillLog=1;slog('picture frozen (game in the background?): waiting')}else if(!still&&stillLog){stillLog=0;slog('picture moving again')}
+  if(!still){pgTick(f,fw,fh,now);tlTick(f,fw,fh,now)}whTick(now);timerTick(now);doneTick(now);frTick();
   if(mode==='screen'&&now-lastBlankT>=2000){lastBlankT=now;if(isBlank(f))blackSince=blackSince||now;else blackSince=0}
-  if(S.readExp&&db.calib.exp&&(active||testMode||viewOn())&&now-lastExpT>=2000){lastExpT=now;const raw=readExp(f,fw,fh);if(raw==null)uiMissSince=uiMissSince||now;else uiMissSince=0;lastBarRaw=raw;let v=acceptExp(raw);const fixd=v!=null&&expFix&&now-expFix.t<60000&&Math.abs(raw-expFix.bar)<1;
+  if(!still&&S.readExp&&db.calib.exp&&(active||testMode||viewOn())&&now-lastExpT>=2000){lastExpT=now;const raw=readExp(f,fw,fh);if(raw==null)uiMissSince=uiMissSince||now;else uiMissSince=0;lastBarRaw=raw;let v=acceptExp(raw);const fixd=v!=null&&expFix&&now-expFix.t<60000&&Math.abs(raw-expFix.bar)<1;
     if(fixd)v=expFix.pct+(raw-expFix.bar);  // the last text read, plus how far the bar moved since
     if(v!=null){hud.exp=v;hud.expSrc=fixd?'text':'bar';if(active&&!testMode&&now-active.start>2500){const x=+v.toFixed(3);if(active.expStart==null){active.expStart=x;active.expStartBar=!fixd;active.expEnd=x}else if(expSane(active,x,now)){expTake(active,x)}}}}
-  if(S.readParty&&db.calib.party&&now-lastPartyT>=5000&&!ldActive&&now-ldStartT>=30000){lastPartyT=now;const n=readParty(f,fw,fh);
+  if(!still&&S.readParty&&db.calib.party&&now-lastPartyT>=5000&&!ldActive&&now-ldStartT>=30000){lastPartyT=now;const n=readParty(f,fw,fh);
     if(n!=null){hud.party=n;if(active&&!testMode&&!active.partyManual){const pr=active.pr=active.pr||{};pr[n]=(pr[n]||0)+1;let best=n;for(const k in pr)if(pr[k]>pr[best])best=+k;if(active.party!==best){active.party=best;S.lastParty=best}}}}
-  buffTick(f,fw,fh,now);charTick(f,fw,fh,now);expOcrTick(f,fw,fh,now);
+  if(!still){buffTick(f,fw,fh,now);charTick(f,fw,fh,now);expOcrTick(f,fw,fh,now)}
 }
+let stillLog=0;
 /* ---------- 30 min buff icons: gray search, then color + chroma check (so red pot != green pot) ---------- */
 let bcyc=null,lastBuffT=-1e9,missSince={},ldStartT=0;const buffOn={};
 const bmask=(w,h)=>(x,y)=>!(x<w*0.6&&y>=h*0.63);
@@ -1168,7 +1180,7 @@ async function startScreen(){
   stopSource(true);stream=st;startTrack(st.getVideoTracks()[0]);
 }
 function startTrack(track){
-  mode='screen';testMode=false;capStart=Date.now();frozen=false;lastFrameT=0;blackSince=0;uiMissSince=0;for(const k in H)H[k].on=false;
+  mode='screen';testMode=false;capStart=Date.now();frozen=false;lastFrameT=0;stPrev=null;lastChangeT=0;pfFirst=null;entrT=0;blackSince=0;uiMissSince=0;for(const k in H)H[k].on=false;
   track.addEventListener('ended',()=>stopSource());
   if('MediaStreamTrackProcessor'in window){try{reader=new MediaStreamTrackProcessor({track}).readable.getReader();pipe='frames';pump(reader)}catch(e){reader=null}}
   if(!reader){video.srcObject=new MediaStream([track]);video.play().catch(()=>{});pipe='video'}
@@ -1308,6 +1320,7 @@ function runCountdown(force){if(!S.countdown&&!force)return;if(!force)frShare('c
 /* ---------- capture health: sound + red bar when something is off ---------- */
 const H={},HMSG={
   frames:['Capture stopped getting new frames.','Is MapleStory minimized? Restore it. Other windows on top are fine.'],
+  still:['The game picture stopped moving.','MapleStory is probably in the background. Runs, EXP and buffs wait until it moves again; LD checks keep going.'],
   black:['The capture is black.','Turn off "Fullscreen Toggle" in MapleStory settings, play windowed, then click Start watching again.'],
   size:['Wrong size: the capture is %s, but the setup is for %t.','Set MapleStory to %t, or redo the LD popup box in Setup at this size.'],
   ui:["Can't see the game's EXP bar during the run.",'Wrong window picked, wrong resolution, or a blurry capture.'],
@@ -1327,12 +1340,13 @@ function setH(id,on,vals){const h=H[id]||(H[id]={on:false,snd:0});if(on){if(!h.o
 function healthTick(){const now=Date.now();
   if(mode!=='screen'){for(const k in H)H[k].on=false;renderWarn();return}
   audioGuard(now);
-  setH('frames',!!lastFrameT&&now-lastFrameT>10000);
-  setH('black',!!blackSince&&now-blackSince>5000);
+  setH('frames',!!lastFrameT&&now-lastFrameT>20000);   // 20 s: loading screens (new map, bossing) are shorter
+  setH('still',picStill(now)&&now-lastChangeT>10000);
+  setH('black',!!blackSince&&now-blackSince>20000);
   const L=db.calib.ld;setH('size',!!(L.length&&fW&&!L.some(t=>Math.abs(t.fw-fW)<=16&&Math.abs(t.fh-fH)<=60)),[fW+'×'+fH,L.length?L[0].fw+'×'+L[0].fh:'']);
   setH('ui',!!(active&&db.calib.exp&&S.readExp&&uiMissSince&&now-uiMissSince>60000&&!blackSince));
   const md=pfHist.length>=20?[...pfHist].sort((a,b)=>a-b)[pfHist.length>>1]:1;setH('blur',!!active&&md<0.9,[md.toFixed(2)]);
-  for(const k in H){const h=H[k],dr=k==='door';if(k==='audio')continue;if(h.on&&(dr?S.doorAlarm:S.warnSound)&&now-h.snd>(dr?60000:k==='ui'?300000:120000)){h.snd=now;if(dr)alarm.remind('door');else alarm.clip('cap');const m=fmtH(k);notify2('LD Watch: '+m[0],m[1])}}
+  for(const k in H){const h=H[k],dr=k==='door';if(k==='audio'||k==='still')continue;if(h.on&&(dr?S.doorAlarm:S.warnSound)&&now-h.snd>(dr?60000:k==='ui'?300000:120000)){h.snd=now;if(dr)alarm.remind('door');else alarm.clip('cap');const m=fmtH(k);notify2('LD Watch: '+m[0],m[1])}}
   renderWarn()}
 function renderRem(){const it=[];if(H.door&&H.door.on){const m=fmtH('door');it.push(`<div><b>${esc(m[0])}</b> <span>${esc(m[1])}</span></div>`)}
   if(Date.now()<whShowUntil)it.push(`<div><b>15:05 left: pop your WH pot.</b> <span>Wild Hunter pot (Sayram's Elixir), the 15-minute red pot next to your door pot.</span></div>`);
@@ -2041,7 +2055,7 @@ let tick=0;setInterval(()=>{const a=analyze();renderTop();renderNext(a);renderRu
   if(active&&mday(Date.now())!==mday(active.start))splitAtReset(Date.now());
   healthTick()},1000);
 $('#worldSel').value=S.world;renderSettings();showTab(S.tab||'history');showApp(S.app);renderTargets();renderAll();
-window.LDW={readTimeLeft,tStart,get scores(){return scores},get hud(){return hud},parseExpText,noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance,get voices(){return {VOICE,REMV,LOOTV}},S,charConfirm,cdNumbers,textSlots,applyBuffs,bLast,buffOn,PG,pgFind,pgScan,pgMissing,get pgS(){return pgS},buffCycleStart,buffFind,dimFind,buffResolve,stripFind,CDSTRIP,frameAt,expSane,expTake,lvlFix,gain};
+window.LDW={readTimeLeft,tStart,get scores(){return scores},get hud(){return hud},parseExpText,noteChar,db,startTrack,analyze,process,alarm,shareData,readShape,planEval,posOf,lvOf,charRate,rankLookup,lvMult,hrsBetween,advance,get voices(){return {VOICE,REMV,LOOTV}},S,charConfirm,cdNumbers,textSlots,applyBuffs,bLast,buffOn,PG,pgFind,pgScan,pgMissing,get pgS(){return pgS},buffCycleStart,buffFind,dimFind,buffResolve,stripFind,CDSTRIP,frameAt,picStill,get lastChangeT(){return lastChangeT},expSane,expTake,lvlFix,gain};
 }
 </script>
 </body>

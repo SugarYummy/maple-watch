@@ -154,6 +154,7 @@ td.r,th.r{text-align:right}
 .ppick button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
 .ppick button b{display:block;font-size:14px;margin-bottom:4px}.ppick button span{display:block;font-size:12px;color:var(--mute);line-height:1.4}.ppick button:hover{border-color:var(--sun)}
 .cmp{width:100%;margin-top:12px;border-collapse:collapse;font-size:13px;table-layout:fixed}.cmp thead th:first-child{width:36%}.cmp td{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.cmp th,.cmp td{padding:6px 4px;border-bottom:1px solid var(--line)}.cmp th{color:var(--mute);font-weight:700;text-align:left}.cmp .r{text-align:right}.cmp tbody th{font-weight:600}
+.pk .pph{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--sun);letter-spacing:.02em}.pk .pph:not(:first-child){border-top:1px solid var(--line);padding-top:10px;margin-top:2px}.pk .pph span{color:var(--mute);font-weight:600}
 .psum{font-size:13px;margin:10px 0 0;line-height:1.5;color:var(--mute)}.psum b{color:var(--ink)}
 .runs td.note{width:170px}.runs td.note .mini{width:100%;min-width:120px}
 .bicons{display:inline-flex;gap:2px;vertical-align:middle}.bicons img{width:18px;height:19px;border-radius:4px;display:block}.runs .bicons{display:inline-grid;grid-template-columns:repeat(4,auto);gap:3px}.runs .bicons img{width:21px;height:22px}
@@ -1916,6 +1917,7 @@ function planEval(p,pt,R){const G=posOf(p.goalLevel,p.goalPct),dl=dlT(p);if(!pt|
 const PTYPE={goal:['Reach a level by a date','How many hours a day you need to hit your goal level by the date.'],
   hours:['Farm X hours a day','You farm this many hours every day until the date: where you end up, and how fast you need to be for your goal.'],
   expday:['Make X EXP a day','You make this much EXP every day: when you hit your goal, and how many hours a day that takes.'],
+  phase:['Two parts: X hours a day, then the rest','Part 1: farm this many hours a day until a date, and see where you end up. Part 2: what you need every day after that to hit your goal by the end.'],
   compare:['Compare two setups','Two EXP rates side by side (like Adv 2 Solo vs Adv 3 Duo or Trio): how much longer one takes.']};
 const shortD=t=>new Date(t).toLocaleDateString(LOC,{month:'short',day:'numeric'});
 const RATE_TIP="Which runs this plan uses to know how fast you farm.\nEach run's EXP is adjusted for the level bonus, so runs at other levels compare fairly.\nThe plan also counts the bonus changing as you level up.";
@@ -1976,6 +1978,32 @@ function planCard(p,n,cp,now,hpdR){const t=PTYPE[p.type]?p.type:'goal',pt=cp?{..
       tile('Need per Day',e&&D>0&&!done?fmtE(e.left/D):'-','EXP per day you need to hit your goal by the date.')+
       tile('By the Date',lvAt(by),`Where ${p.expPD||'?'}T a day gets you by the end of the date.`)+
       tile('EXP Left',e?fmtE(e.left):'-')+tile('Hours Left',hrs(e&&e.hoursLeft),'Farming hours until your goal at the rate above.')}
+  else if(t==='phase'){const H1=p.hpd>0?p.hpd:null,H2=p.hpd2>0?p.hpd2:H1,t1=p.until?dlT({deadline:p.until}):null,ok=!!(RA.base&&pos!=null),mob=RA.mob||290,
+      d1=t1!=null?Math.max(0,(Math.min(t1,dl??t1)-now)/DAY):null,p2s=t1!=null?Math.max(now,Math.min(t1,dl??t1)):now,d2=dl!=null?Math.max(0,(dl-p2s)/DAY):null,
+      reach=ok&&H1&&d1!=null?Math.min(CUM[100],advance(pos,H1*d1,RA)):pos,L2=reach!=null?lvOf(reach).level:L,left2=G!=null&&reach!=null?Math.max(0,G-reach):null,
+      hpdE=l=>H1&&RA.base?H1*RA.base*2*lvMult(l,mob):null,lEnd=reach!=null?lvOf(reach).level:null,
+      h2=ok&&left2>0?hrsBetween(reach,G,RA):0,h2one=left2>0?hrsBetween(reach,G,{base:1,mob}):0,
+      needH=H2&&d2>0&&left2>0?h2one/(H2*d2)*2*lvMult(L2,mob):null,youH=RA.base?RA.base*2*lvMult(L2,mob):null,ratio=needH&&youH?youH/needH:null,
+      hit1=ok&&H1&&left2===0&&e&&e.hoursLeft!=null?now+e.hoursLeft/H1*DAY:null,hit=hit1||(ok&&H2&&left2>0?p2s+h2/H2*DAY:null),
+      sD=x=>x?esc(new Date(x).toLocaleDateString(LOC,{month:'short',day:'numeric',timeZone:'UTC'})):'?',p1lab=t1?`Until ${sD(t1-1)}`:'Part 1',p2lab=dl?`${sD(t1?t1+1:now)} to ${sD(dl-1)}`:'Part 2';
+    st=done?pill('done','Done'):hit1?pill('ah','Done in Part 1',`You hit your goal on ${sD(hit1)}, before Part 1 ends.`):!H1?pill('','Type your hours'):ratio==null?pill('','No Rate','Needs your EXP per 30 min.'):
+      ratio>=1?pill('ah','Fast Enough +'+Math.round((ratio-1)*100)+'%',`In Part 2 at ${H2}h a day, your rate is ${Math.round((ratio-1)*100)}% more than you need.`):pill('be','Too Slow −'+Math.round((1-ratio)*100)+'%',`In Part 2 at ${H2}h a day, you need ${Math.round((1/ratio-1)*100)}% more EXP per hour (or more hours).`);
+    ins=`<div class="pgoal"><span><b>Part 1:</b> farm</span>${inp('hpd',H1||'','type="number" min="0.5" max="24" step="0.5" placeholder="16"','Part 1 hours per day')}<span>hours a day until</span>${inp('until',p.until||'','type="date" data-tip="Part 1 counts until the end of this day (00:00 UTC reset)."','Part 1 ends')}</div>
+      <div class="pgoal">${goalIn.replace('<span>Goal Lv</span>','<span><b>Part 2:</b> goal Lv</span>')}<span>by</span>${dateIn}</div>
+      <div class="pgoal"><span data-tip="Used for Need per Hour and Goal Reached. Empty = the same hours as Part 1.">Part 2 hours a day</span>${inp('hpd2',p.hpd2||'',`type="number" min="0.5" max="24" step="0.5" placeholder="${H1||'same'}"`,'Part 2 hours per day')}</div>`;
+    const pe=reach!=null&&pos!=null&&d1>0?(reach-pos)/d1:null;
+    body=`<div class="pph">PART 1 <span>· ${p1lab} · ${H1||'?'}h a day · ${d1!=null?Math.ceil(d1)+' days':'?'}</span></div>`+
+      tile("You'll Reach",lvAt(reach),`Where you'll be when ${t1?sD(t1-1):'Part 1'} ends (00:00 UTC reset), farming ${H1||'?'}h every day at the rate above. Counts the level bonus going up and down as you level.`)+
+      tile('EXP per Day',pe!=null?fmtE(pe):'-','Average EXP you make per day in Part 1. Under it: your slowest and fastest days, since the level bonus goes up and down as you level.',(()=>{if(!L||!lEnd||!H1||!RA.base)return'';const v=[];for(let l=L;l<=lEnd;l++)v.push(hpdE(l));const lo=Math.min(...v),hi=Math.max(...v);return hi/lo>1.01?`${fmtE(lo)} to ${fmtE(hi)} a day`:''})())+
+      tile('Total Hours',H1&&d1!=null?hrs(H1*d1):'-','All the hours you farm in Part 1.')+
+      tile('Total EXP',pe!=null?fmtE(reach-pos):'-','All the EXP you make in Part 1.')+
+      `<div class="pph">PART 2 <span>· ${p2lab} · ${d2!=null?Math.ceil(d2)+' days':'?'}</span></div>`+
+      tile('EXP Left',left2!=null?fmtE(left2):'-',`EXP from where Part 1 ends to Lv.${p.goalLevel}${+p.goalPct?' · '+p.goalPct+'%':''}.`)+
+      tile('Need per Day',left2==null||left2===0?'-':d2>0?fmtE(left2/d2):'Past Due','EXP per day you need in Part 2.')+
+      tile('Hours per Day',left2>0&&ok&&d2>0?(h2/d2).toFixed(1)+'h':'-','Hours a day you need in Part 2 at the rate above (with the level bonus).',left2>0&&ok&&d2>0?(h2/d2*2).toFixed(1)+' runs':'')+
+      tile('Need per Hour',needH!=null?fmtE(needH):'-',`EXP per hour you need at Lv.${L2||'?'} (where Part 2 starts) if you farm ${H2||'?'}h a day in Part 2. The real number moves a little with your level bonus.`,youH&&needH?'you make '+fmtE(youH):'')+
+      tile('Goal Reached',done?'Done':hit?day(hit)+late(hit):'-',`The day you hit your goal: ${H1||'?'}h a day in Part 1, then ${H2||'?'}h a day in Part 2, at the rate above.`)+
+      tile('Hours Left',hrs(e&&e.hoursLeft),'All the farming hours from now to your goal, at the rate above.')}
   else{const RB=rateFrom(n,p.rateB,L),eB=planEval(p,pt,RB),H=p.hpd>0?p.hpd:hpdR,A={R:RA,e},B={R:RB,e:eB};
     rates+=ratePick(p,'rateB',n,cp,'Setup B: '+rateName(p.rateB));
     const col=(f)=>`<td class="r">${f(A)}</td><td class="r">${f(B)}</td>`,dS=x=>esc(shortD(x))+(dl&&x>dl?' <span class="rwarn">late</span>':''),
@@ -2001,7 +2029,8 @@ function newPlan(n,t){const cp=curPoint(n),d=S.qwEnd||new Date(Date.now()+30*DAY
   const f0=db.plans.find(x=>x.char===n);
   const p={id:uid(),char:n,name:nextPlanName(n),type:t,goalLevel:f0?f0.goalLevel:Math.min(300,cp.level+2),goalPct:f0?f0.goalPct:0,deadline:f0&&f0.deadline||d,hpd:null,startT:Date.now(),startPos:posOf(cp.level,cp.pct),rate:defRate()};
   planDefaults(p,n,hp,rp);return p}
-function planDefaults(p,n,hp,rp){if(p.type==='hours'&&!(p.hpd>0))p.hpd=hp?Math.max(0.5,Math.round(hp*2)/2):8;
+function planDefaults(p,n,hp,rp){if((p.type==='hours'||p.type==='phase')&&!(p.hpd>0))p.hpd=hp?Math.max(0.5,Math.round(hp*2)/2):8;
+  if(p.type==='phase'&&!p.until){const d=new Date(Date.now()+27*DAY).toISOString().slice(0,10);p.until=p.deadline&&p.deadline<d?p.deadline:d}
   if(p.type==='expday'&&!(p.expPD>0))p.expPD=rp?Math.max(0.1,+(rp/1e12).toFixed(1)):20;
   if(p.type==='compare'&&!p.rateB){const[a,b]=defPair(n);p.rate=a;p.rateB=b}}
 function recentPerDay(n){const P=points(n);if(P.length<2)return null;const now=Date.now(),a=P.find(x=>x.t>=now-7*DAY)||P[0],b=P[P.length-1],d=(b.t-a.t)/DAY;if(d<0.5)return null;const g=posOf(b.level,b.pct)-posOf(a.level,a.pct);return g>0?g/d:null}
@@ -2058,7 +2087,7 @@ function renderRoad(cp,R,plans,hpdR,now){const ps=$('#roadPlan');
   if(document.activeElement!==$('#roadH'))$('#roadH').value=S.roadH||'';
   if(!cp||!R.base){$('#roadSum').textContent=!cp?'Needs your level first.':'Needs your EXP per 30 min first: farm a run, or type your own number.';$('#roadBody').innerHTML='';return}
   const pos=posOf(cp.level,cp.pct),e=pl?planEval(pl,{...cp,t:now},R):null,G=pl?posOf(pl.goalLevel,pl.goalPct):posOf(Math.min(300,cp.level+5),0);
-  const hpH=pl&&pl.type==='hours'&&pl.hpd>0?pl.hpd:null,hpd=S.roadH>0?S.roadH:hpH||(e&&e.needPD?e.needPD:hpdR||4),hsrc=S.roadH>0?'your number':hpH?`${pl.name}'s hours`:e&&e.needPD?`what ${pl.name} needs`:hpdR?'your last 7 days':'a starting guess';
+  const hpH=pl&&(pl.type==='hours'||pl.type==='phase')&&pl.hpd>0?pl.hpd:null,hpd=S.roadH>0?S.roadH:hpH||(e&&e.needPD?e.needPD:hpdR||4),hsrc=S.roadH>0?'your number':hpH?`${pl.name}'s hours`:e&&e.needPD?`what ${pl.name} needs`:hpdR?'your last 7 days':'a starting guess';
   const rows=[];let cum=0;for(let l=cp.level;l<300;l++){const lo=CUM[l-200],hi=CUM[l-199];if(lo>=G)break;const a=Math.max(pos,lo),b=Math.min(G,hi);if(b<=a)continue;
     const m=lvMult(l,R.mob),p30=R.base*m,h=(b-a)/(p30*2);cum+=h;rows.push({l,a,b,m,p30,h,cum,t:now+cum/hpd*DAY-60000,dbl:l>=275&&NEED[l-200]/NEED[l-201]>1.9})}
   const mx=Math.max(1e-9,...rows.map(r=>r.h)),qe=S.qwEnd?dlT({deadline:S.qwEnd}):null,qr=qe&&qe>now?lvOf(advance(pos,hpd*(qe-now)/DAY,R)):null;
@@ -2108,6 +2137,8 @@ $('#xPlans').onchange=e=>{const el=e.target,p=db.plans.find(x=>x.id===el.dataset
     save(true);renderExp();return}
   if(f==='type'){if(!PTYPE[v])return;p.type=v;planDefaults(p,p.char,recentHPD(p.char),recentPerDay(p.char));save(true);renderExp();return}
   if(f==='expPD'){const x=parseFloat(v);p.expPD=x>0?x:null;save(true);renderExp();return}
+  if(f==='hpd2'){const x=parseFloat(v);p.hpd2=x>0?Math.min(24,x):null;save(true);renderExp();return}
+  if(f==='until'){p.until=v||null;save(true);renderExp();return}
   if(f==='goalLevel')v=Math.min(300,Math.max(201,parseInt(v)||p.goalLevel));else if(f==='goalPct')v=Math.min(99.999,Math.max(0,parseFloat(v)||0));else if(f==='hpd')v=parseFloat(v)>0?parseFloat(v):null;else if(f==='name')v=v.trim()||p.name;
   p[f]=v;save(true);renderExp()};
 $('#xPlans').onclick=e=>{const b=e.target.closest('[data-delplan]');if(!b)return;const i=db.plans.findIndex(p=>p.id===b.dataset.delplan);if(i<0)return;const[x]=db.plans.splice(i,1);save(true);renderExp();toast('Plan deleted.',()=>{db.plans.push(x);save(true);renderExp()})};
@@ -2121,7 +2152,7 @@ function expShare(){return charList().map(c=>{const n=c.name,cp=curPoint(n),R=ch
     expPer30MinT:r2(R.per30),expPer30MinAt100pctT:r2(R.base),monsterLevel:R.mob,levelBonusNow:cp?lvMult(cp.level,R.mob):null,rateFrom:R.label,farmHoursPerDay7d:hp!=null?+hp.toFixed(2):null,
     setups:ri.by.map(b=>({setup:b.k,runs:b.n,monsterLevel:b.mob,expPer30MinAt100pctT:r2(b.base)})),
     plans:db.plans.filter(p=>p.char===n).map(p=>{const PRr=rateFrom(n,p.rate,cp&&cp.level),e=planEval(p,cp?{...cp,t:Date.now()}:null,PRr);return{name:p.name,type:(PTYPE[p.type]||PTYPE.goal)[0],
-      rateFrom:PRr.full||PRr.name,ratePer30MinT:r2(PRr.per30),rateRuns:PRr.n,expPerDayT:p.type==='expday'?p.expPD:undefined,
+      rateFrom:PRr.full||PRr.name,ratePer30MinT:r2(PRr.per30),rateRuns:PRr.n,expPerDayT:p.type==='expday'?p.expPD:undefined,part1:p.type==='phase'?{hoursPerDay:p.hpd,untilUTC:p.until+' 23:59',part2HoursPerDay:p.hpd2||p.hpd}:undefined,
       rateB:p.type==='compare'?(B=>({from:B.full||B.name,per30MinT:r2(B.per30),runs:B.n}))(rateFrom(n,p.rateB,cp&&cp.level)):undefined,goal:{level:p.goalLevel,pct:p.goalPct},deadlineUTC:p.deadline+' 23:59',plannedHoursPerDay:p.hpd||null,
       status:e&&e.st?PACE[e.st][0]:null,hoursAheadBehind:e&&e.dh!=null?+e.dh.toFixed(2):null,hoursPerDayNeeded:e&&e.needPD!=null?+e.needPD.toFixed(2):null,hoursLeft:e&&e.hoursLeft!=null?+e.hoursLeft.toFixed(1):null,expLeftT:e?r2(e.left):null}}),
     dailyCheckIns:dailyRows(n).map(([d,pt])=>({dayUTC:new Date(d).toISOString().slice(0,10),level:pt.level,pct:+(+pt.pct).toFixed(3),from:pt.src}))}})}

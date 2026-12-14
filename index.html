@@ -135,6 +135,26 @@ td.r,th.r{text-align:right}
 .runs td.ft{white-space:nowrap}.runs .ft .len{color:var(--mute);margin-top:2px}.runs .ft .len b{color:var(--ink)}.runs .ft .tg{margin-top:3px}.runs .ft .tg .tag{margin:0 4px 0 0}
 .runs .exp{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--mute)}.mini.xs{width:62px;padding:4px 5px;font-size:13px}.runs td,.runs th{padding-left:8px;padding-right:8px}
 .mini.sel{width:auto;padding:3px 4px;font-size:13px}
+.tag.tst{background:var(--line2);color:var(--ink)}.runs tr.trun>td{background:#3a3842;color:#8f899b}.runs tr.trun input,.runs tr.trun select{opacity:.6}.runs tr.trun input:focus,.runs tr.trun select:focus{opacity:1}
+.runs tr.lvup>td{background:#163828}
+.runs tr.best>td:first-child{box-shadow:inset 4px 0 0 #4da3ff}.runs tr.best:not(.lvup):not(.trun)>td{background:#142a45}
+.runs .r30{font-size:11px;color:var(--mute);margin-top:4px;font-weight:600}.runs .r30.best{color:#7dbdff;font-weight:800}
+.tag.lv{background:#3ecf6a33;color:#8ff0ae}.tag.bst{background:#4da3ff33;color:#9ccdff}
+.rlegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin:0 0 10px}.rlegend span{display:inline-flex;align-items:center;gap:6px}.rlegend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.runs .xraw{font-size:11px;color:var(--mute);margin-top:4px;white-space:nowrap}.runs .tsel{margin-top:4px}
+.plan .ptype{margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:13px;font-weight:700;color:var(--ink);max-width:100%}
+.plan .pdesc{margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.4}
+.prate{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--pan2)}
+.prate .rh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12px;font-weight:800;color:var(--mute);margin-bottom:6px}.prate .rh b{color:var(--ink);font-size:13px}
+.prate .rs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.prate select,.prate input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:13px;color:var(--ink)}.prate input{width:72px}
+.prate .u{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mute)}.prate .u em{font-style:normal}
+.prate .rline{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.45}.prate .rline b{color:var(--ink)}.rwarn{color:#ffb35c}
+.ppick{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 12px}
+.ppick button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+.ppick button b{display:block;font-size:14px;margin-bottom:4px}.ppick button span{display:block;font-size:12px;color:var(--mute);line-height:1.4}.ppick button:hover{border-color:var(--sun)}
+.cmp{width:100%;margin-top:12px;border-collapse:collapse;font-size:13px;table-layout:fixed}.cmp thead th:first-child{width:36%}.cmp td{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.cmp th,.cmp td{padding:6px 4px;border-bottom:1px solid var(--line)}.cmp th{color:var(--mute);font-weight:700;text-align:left}.cmp .r{text-align:right}.cmp tbody th{font-weight:600}
+.psum{font-size:13px;margin:10px 0 0;line-height:1.5;color:var(--mute)}.psum b{color:var(--ink)}
 .runs td.note{width:170px}.runs td.note .mini{width:100%;min-width:120px}
 .bicons{display:inline-flex;gap:2px;vertical-align:middle}.bicons img{width:18px;height:19px;border-radius:4px;display:block}.runs .bicons{display:inline-grid;grid-template-columns:repeat(4,auto);gap:3px}.runs .bicons img{width:21px;height:22px}
 .bicons img.off{filter:grayscale(1) brightness(.7);opacity:.4}
@@ -326,7 +346,11 @@ details.howto b{color:var(--ink)}
 </section>
 
 <section class="tab" id="t-runs" hidden>
-  <div class="scroll"><table class="runs"><thead><tr><th data-tip="Start to end, then how long the run was. Live = still running. Partial = tracking started mid-run.">Farm Time</th><th class="c" data-tip="The map you spent the most time in.">Map</th><th class="c" data-tip="Character and level, read at the start of the run.">Char</th><th class="c">LDs</th><th class="c" data-tip="EXP % at the start and at the end. Editable.">EXP In - Out</th><th class="c" data-tip="EXP gained, counting level ups.">Gain</th><th class="c" data-tip="Auto-detected. Editable.">Party</th><th class="c" data-tip="Buffs that were on for most of the run. Gray ones were off.">Buffs</th><th>Note</th><th></th></tr></thead><tbody id="sBody"></tbody></table></div>
+  <div class="rlegend"><span><i style="background:#163828;border:1px solid #2d6b4b"></i>Level up</span><span><i style="background:#142a45;box-shadow:inset 3px 0 0 #4da3ff"></i>Best EXP rate of the day</span><span><i style="background:#3a3842;border:1px solid #55515f"></i>Test (doesn't count)</span></div>
+  <div class="scroll"><table class="runs"><thead><tr><th data-tip="Start to end, then how long the run was. Live = still running. Partial = tracking started mid-run.">Farm Time</th><th class="c" data-tip="The map you spent the most time in.">Map</th><th class="c" data-tip="Character and level, read at the start of the run.">Char</th><th class="c">LDs</th><th class="c" data-tip="EXP % at the start and at the end. Editable.">EXP In - Out</th><th class="c" data-tip="EXP gained, counting level ups.">Gain</th><th class="c" data-tip="Party: auto-detected.
+Style: the timer preset that was on (Manual farming or TP farming).
+Test = a run that doesn't count (not in run counts, farm time, EXP rates or plans).
+Both are editable. Plans can pick runs by them.">Party / Style</th><th class="c" data-tip="Buffs that were on for most of the run. Gray ones were off.">Buffs</th><th>Note</th><th></th></tr></thead><tbody id="sBody"></tbody></table></div>
 </section>
 
 <section class="tab" id="t-calendar" hidden>
@@ -429,7 +453,8 @@ details.howto b{color:var(--ink)}
     <article class="card" id="xChar"></article>
     <article class="card" id="xRate"></article>
   </section>
-  <div class="sechead"><h2>Plans</h2><button class="btn sm" id="xAddPlan">Add Plan</button></div>
+  <div class="sechead"><h2>Plans</h2><button class="btn sm" id="xAddPlan" aria-expanded="false">Add Plan</button></div>
+  <div class="ppick" id="xPlanPick" hidden></div>
   <section class="plans" id="xPlans"></section>
   <div class="sechead"><h2 data-tip="Every level from where you are to your goal. Each level has its own EXP size and level bonus, so some levels take much longer than others.">Road to Goal</h2><div class="toolbar" style="margin:0"><select id="roadPlan" aria-label="Plan"></select><label class="u small" data-tip="Hours you farm per day. Empty = what your plan needs, or what you farmed the last 7 days.">Hours per Day <input type="number" id="roadH" min="0.5" max="24" step="0.5" placeholder="auto" style="width:70px"></label></div></div>
   <p class="roadsum" id="roadSum"></p>
@@ -469,7 +494,7 @@ if(/^voice-/.test(S.alarmType))S.alarmType='ld-random';  // the old AI voices we
 if(!S.bcV2){if(S.buffCheckLeft!=null&&S.buffCheckLeft!==29)S.buffCheckAt=Math.round(S.buffCheckLeft*60);S.bcV2=1}  // the check time is now minutes:seconds (default 29:40)
 if(!S.buffV2){if(S.buffThresh===0.81)S.buffThresh=0.65;S.buffV2=1}  // new buff scoring (solid parts, shape and color): 0.65 is the new default
 const RULEK=['s1Min','s1Max','s2Min','s2Max','stage2Below','flagOverMin'],WORLDS={quanah:'Quanah World',regular:'Regular World'};
-const inW=x=>(x.w||'quanah')===S.world,SES=()=>db.sessions.filter(inW),LDS=()=>db.lds.filter(inW);
+const inW=x=>(x.w||'quanah')===S.world,SES=()=>db.sessions.filter(inW),counts=r=>r.tset!=='test',LDS=()=>db.lds.filter(inW);
 const dStart=r=>r.ds??r.start,tStart=r=>r.partial?r.clock??null:dStart(r),   // tStart: the run's real start. Seen from the start: when the map showed up. Joined partway: from Time Left on screen
   isEarly=r=>!!(r.end&&!r.partial&&!r.cut&&r.end-dStart(r)<S.earlyMin*MIN);
 function setWorld(w){if(w===S.world||!WORLDS[w])return;S.rulesBy[S.world]=Object.fromEntries(RULEK.map(k=>[k,S[k]]));Object.assign(S,Object.fromEntries(RULEK.map(k=>[k,DEF[k]])),S.rulesBy[w]||{});S.world=w;if(active)endRun();save(true)}
@@ -717,7 +742,7 @@ function updateRun(m,now){
     if(!active&&mode==='screen'){if(!live)return;if(!pfFirst||now-pfFirst.t>2000)pfFirst={t:now};if(!(lastChangeT>pfFirst.t))return;now=pfFirst.t;pfFirst=null}   // seen, and the picture moved since: it's live
     if(!active){const last=db.sessions[db.sessions.length-1];
       if(last&&last.end&&!last.cut&&!last.entr&&inW(last)&&mapTier(last.map)===mapTier(m)&&now-last.end<3*MIN&&last.end-dStart(last)<(S.sessionLen+1)*MIN){last.end=null;active=last}
-      else{missSince={};pfHist=[];uiMissSince=0;expFix=null;expOcrT=0;doorMiss=0;lastBuffT=-1e9;runCountdown();active={id:uid(),w:S.world,start:now,end:null,map:m,partial:now-capStart<8000,party:S.lastParty,buffs:null,expStart:null,expEnd:null,note:''};db.sessions.push(active)}
+      else{missSince={};pfHist=[];uiMissSince=0;expFix=null;expOcrT=0;doorMiss=0;lastBuffT=-1e9;runCountdown();active={id:uid(),w:S.world,start:now,end:null,map:m,partial:now-capStart<8000,party:S.lastParty,tset:db.tset,buffs:null,expStart:null,expEnd:null,note:''};db.sessions.push(active)}
       save();renderAll()}
     active.last=now;tallyMap(m,now);if(mday(now)!==mday(active.start))splitAtReset(now)}
   else{mapNow=null;pfFirst=null;if(entrN===1)entrT=now;const entr=entrN>=2&&(mode!=='screen'||lastChangeT>entrT);   // the Entrance, and the picture moved since: you really left
@@ -725,7 +750,7 @@ function updateRun(m,now){
 }
 function leaveRun(e){if(!active)return;if(e)active.entr=true;else slog('map name gone '+S.exitGraceSec+' s: run ended');if(e&&!active.doneSnd&&!testMode&&S.doneSound)alarm.done();endRun()}
 function splitAtReset(now){const k=mday(now),o=active;if(!o||mday(o.start)===k)return;o.end=k;o.cut=true;
-  const n={id:uid(),w:o.w||S.world,start:k,ds:dStart(o),clock:o.clock,end:null,map:o.map,partial:o.partial,party:o.party,partyManual:o.partyManual,pr:o.pr?{...o.pr}:undefined,buffs:null,
+  const n={id:uid(),w:o.w||S.world,start:k,ds:dStart(o),clock:o.clock,end:null,map:o.map,partial:o.partial,party:o.party,tset:o.tset,partyManual:o.partyManual,pr:o.pr?{...o.pr}:undefined,buffs:null,
     expStart:o.expEnd!=null?o.expEnd:hud.exp!=null?+hud.exp.toFixed(3):null,expEnd:o.expEnd??null,note:'',char:o.char,levelStart:o.level,level:o.level,lvlCk:0,buffChecked:o.buffChecked,buffMiss:o.buffMiss,last:now,
     tf:o.tf?{...o.tf}:undefined,tfT0:o.tfT0,whDone:o.whDone,wcue:o.wcue,doneSnd:o.doneSnd,bTold:o.bTold,bSeen:o.bSeen,bMiss:o.bMiss,doorWarn:o.doorWarn,doorSeen:o.doorSeen,expOcr:o.expOcr,mt:o.mt?{...o.mt}:undefined,mapK:o.mapK,mapT:o.mapT};   // the same run goes on: no skipped loot sounds, no repeated reminders
   db.sessions.push(n);active=n;save(true);renderAll();toast('Daily reset: new day started.')}
@@ -846,7 +871,7 @@ if(!db.timers)db.timers=TPRESET.manual.make();
 if(!db.tsets){const L=db.timers;if(L.length===1&&L[0].id==='t-loot'&&L[0].start===132&&L[0].every===117&&L[0].times===15){L[0].start=120;L[0].every=118}   // the old default moves to the new one
   db.tsets={manual:L,tp:TPRESET.tp.make()};db.tset='manual';save(true)}
 if(!TPRESET[db.tset])db.tset='manual';db.tsets[db.tset]=db.timers;   // the list you edit is the preset you're on
-function useTset(k){if(!TPRESET[k]||k===db.tset)return;db.tsets[db.tset]=db.timers;db.tset=k;db.timers=db.tsets[k]=db.tsets[k]||TPRESET[k].make();save(true);renderTimers();toast(TPRESET[k].name+' timers are on.')}
+function useTset(k){if(!TPRESET[k]||k===db.tset)return;db.tsets[db.tset]=db.timers;db.tset=k;if(active)active.tset=k;db.timers=db.tsets[k]=db.tsets[k]||TPRESET[k].make();save(true);renderTimers();toast(TPRESET[k].name+' timers are on.')}
 if(!db.voiceV2){for(const t of db.timers)if(/^\d+$/.test(String(t.sound)))t.sound='random';db.voiceV2=1;save(true)}  // voices were replaced, old numbered picks reset
 const mss=v=>{v=Math.max(0,Math.round(v||0));return Math.floor(v/60)+':'+String(v%60).padStart(2,'0')};
 const pmss=t=>{const m=String(t||'').trim().match(/^(\d{1,2})(?::(\d{1,2}))?$/);if(!m)return null;return m[2]==null?+m[1]:+m[1]*60+ +m[2]};
@@ -1391,11 +1416,11 @@ function showAlert(on){$('#alert').hidden=!on;clearInterval(flashT);clearTimeout
 $('#bAck').onclick=()=>{alarm.stop();showAlert(false)};
 
 /* ---------- analysis ---------- */
-function farm(a,b){let t=0;const now=Date.now();for(const s of db.sessions){if(!inW(s))continue;const lo=Math.max(a,s.start),hi=Math.min(b,s.end??now);if(hi>lo)t+=hi-lo}return t}
+function farm(a,b,skipTest){let t=0;const now=Date.now();for(const s of db.sessions){if(!inW(s)||(skipTest&&!counts(s)))continue;const lo=Math.max(a,s.start),hi=Math.min(b,s.end??now);if(hi>lo)t+=hi-lo}return t}
 const DAY=86400000,mday=t=>Math.floor(t/DAY)*DAY;   // MapleStory daily reset = 00:00 UTC
 const mdayL=d=>new Date(d).toLocaleDateString(LOC,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
-function days(){const m=new Map(),get=k=>{if(!m.has(k))m.set(k,{start:k,end:k+DAY,runs:[],lds:[]});return m.get(k)};
-  for(const r of SES().sort((a,b)=>a.start-b.start))get(mday(r.start)).runs.push(r);
+function days(){const m=new Map(),get=k=>{if(!m.has(k))m.set(k,{start:k,end:k+DAY,runs:[],test:[],lds:[]});return m.get(k)};
+  for(const r of SES().sort((a,b)=>a.start-b.start))get(mday(r.start))[counts(r)?'runs':'test'].push(r);
   for(const x of LDS())get(mday(x.t)).lds.push(x);
   return[...m.values()].sort((a,b)=>a.start-b.start)}
 function blocks(){const ss=SES().sort((a,b)=>a.start-b.start),out=[];let cur=null;const now=Date.now();
@@ -1498,7 +1523,7 @@ function renderStats(a){
   const L=a.L.filter(x=>inR(x.t)),gaps=L.filter(x=>x._gap).map(x=>x._gap),flags=a.flags.filter(f=>f.lds.some(x=>inR(x.t)));
   const pick=fn=>gaps.length?gaps.reduce((p,c)=>fn(c.wall,p.wall)?c:p):null,mn=pick((x,y)=>x<y),mx=pick((x,y)=>x>y);
   const flagLen=flags.map(f=>f.lds[f.lds.length-1].t-f.lds[0].t),longest=flagLen.length?Math.max(...flagLen):null;
-  const runs=SES().filter(r=>inR(r.start)),early=runs.filter(isEarly).length;
+  const runs=SES().filter(r=>inR(r.start)&&counts(r)),early=runs.filter(isEarly).length;
   const gains=runs.map(gain).filter(g=>g!=null&&g>=0),gsum=gains.reduce((s,g)=>s+g,0),farmT=farm(from,now);
   const fod=a.days.filter(d=>inR(d.start)||(S.range==='today'&&d.start===mday(now))).map(d=>{const fl=a.L.find(x=>x.t>=d.start&&x.t<d.end);return fl&&d.runs.length?farm(d.start,fl.t):null}).filter(x=>x!=null);
   const perHr=farmT>=10*MIN?(L.length/(farmT/3600000)).toFixed(1):null;
@@ -1509,7 +1534,7 @@ function renderStats(a){
     ['Longest Gap',mx?hm(mx.wall):'-',mx?hm(mx.farm)+' farming':'',`Longest time between two LDs in the same red flag, ${rl}.`+(mx?`\n${hm(mx.farm)} of that was inside Proving Fields.`:'\nNeeds 2 LDs.')],
     ['Median Gap',gaps.length?hm(median(gaps.map(g=>g.wall))):'-',gaps.length?gaps.length+' gaps':'',`The middle gap between LDs, ${rl}. Half the gaps were shorter, half longer.`],
     ['Runs',runs.length,early?early+' left early':'',`30 minute runs ${rl}.\nLeft early = shorter than ${S.earlyMin} min.`],
-    ['Farm Time',hm(farmT),'','Time spent inside Proving Fields '+rl+'.'],
+    ['Farm Time',hm(farm(from,now,1)),'','Time spent inside Proving Fields '+rl+' (test runs left out).'],
     (()=>{const g=expGained(from,Infinity,xpFresh());return['EXP Gained',xpFmt(g),g.tot>0?'+'+g.tr.toFixed(2)+'% training ('+xpShare(g)+')'+xpLv(g):'',`All EXP gained ${rl} (training, dailies, Infinite Dungeon...), counting level ups.\nTraining: ${gains.length?'+'+gsum.toFixed(2)+'% in '+gains.length+' runs (+'+(gsum/gains.length).toFixed(2)+'% per run)':'none'}${g.share!=null?' = '+g.share+'% of it':''}.`]})(),
     (()=>{const c={};for(const x of L)if(x.shape)c[x.shape.type]=(c[x.shape.type]||0)+1;const k=Object.keys(c).sort((p,q)=>c[q]-c[p]);return['Shapes',k.length?k[0]:'-',k.length?k.slice(0,3).map(t=>t+' ×'+c[t]).join(', '):'',k.length?'Mini game shapes '+rl+':\n'+k.map(t=>t+': '+c[t]).join('\n'):'Mini game shapes get read during the countdown. None yet '+rl+'.']})(),
     ['First LD of the Day',fod.length?'~'+hm(median(fod)):'-',fod.length?fod.length+' days':'',`How long you usually farm before the first LD of a game day (median), ${rl}. Days reset at 00:00 UTC.`]
@@ -1526,18 +1551,22 @@ function renderHistory(a){
 const charCell=r=>r.char?`<span class="nw">${esc(r.char)} <span class="small">Lv${r.levelStart&&r.level!==r.levelStart?r.levelStart+'→'+r.level:r.level}</span></span>`:'<span class="small">-</span>';
 const clk=t=>clock(t).replace(/\s+/g,''),farmedFor=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?`${h}h${m}m${x}s`:`${m}m${x}s`};
 const charCell2=r=>r.char?`<div class="nw">${esc(r.char)}</div><div class="small nw">Lv${r.levelStart&&r.level!==r.levelStart?r.levelStart+'→'+r.level:r.level}</div>`:'<span class="small">-</span>';
+// a run's EXP per 30 min (raw, not level-adjusted): finished runs of 5+ min with EXP in and out
+const rate30=r=>{const a=runAbs(r),len=r.end?r.end-r.start:0;return a!=null&&len>=5*MIN?a/len*30*MIN:null};
 function renderRuns(){
   const D=days().reverse(),now=Date.now();let h='';
-  for(const d of D){if(!d.runs.length)continue;const runs=[...d.runs].reverse(),lds=d.lds.length;
+  for(const d of D){if(!d.runs.length&&!d.test.length)continue;const runs=[...d.runs,...d.test].sort((p,q)=>q.start-p.start),nr=d.runs.length,lds=d.lds.length;
+    const bestR=(()=>{let b=null,bv=0,c=0;for(const r of d.runs){const v=!isEarly(r)&&!r.partial?rate30(r):null;if(v!=null){c++;if(v>bv){bv=v;b=r}}}return c>=2?b:null})();
     const gsum=runs.reduce((s,r)=>s+(gain(r)>0?gain(r):0),0);
-    h+=`<tr class="dayrow"><td colspan="10"><div class="dayline"><b>${esc(mdayL(d.start))}</b><span>${runs.length} run${runs.length>1?'s':''}</span><span>${lds} LD${lds===1?'':'s'}</span><span>${hm(farm(d.start,d.end))} farmed</span>${(()=>{const g=expGained(d.start,d.end,xpFresh());return g.tot>0?`<span class="xp" data-tip="EXP that day: +${g.tr.toFixed(2)}% from training, +${g.tot.toFixed(2)}% from everything (dailies, Infinite Dungeon...).">+${g.tr.toFixed(2)}% training · +${g.tot.toFixed(2)}% total <b>(${g.share}%)</b>${xpLv(g)}</span>`:''})()}</div></td></tr>`;
+    h+=`<tr class="dayrow"><td colspan="10"><div class="dayline"><b>${esc(mdayL(d.start))}</b><span>${nr} run${nr===1?'':'s'}${d.test.length?` <i class="small">+ ${d.test.length} test</i>`:''}</span><span>${lds} LD${lds===1?'':'s'}</span><span>${hm(farm(d.start,d.end,1))} farmed</span>${(()=>{const g=expGained(d.start,d.end,xpFresh());return g.tot>0?`<span class="xp" data-tip="EXP that day: +${g.tr.toFixed(2)}% from training, +${g.tot.toFixed(2)}% from everything (dailies, Infinite Dungeon...).">+${g.tr.toFixed(2)}% training · +${g.tot.toFixed(2)}% total <b>(${g.share}%)</b>${xpLv(g)}</span>`:''})()}</div></td></tr>`;
     runs.forEach((r,i)=>{const len=(r.end??now)-r.start,prev=runs[i+1],brk=prev&&prev.end?r.start-prev.end:null;
-      const tags=(r.end==null?'<span class="tag ok">Live</span>':'')+(r.partial?'<span class="tag">Partial</span>':'')+(isEarly(r)?'<span class="tag bad">Left Early</span>':'')+(r.cut?'<span class="tag" data-tip="Split at the 00:00 UTC reset. The rest of this run is in the next day.">Reset Cut</span>':'')+(r.ds?'<span class="tag" data-tip="Continued from before the 00:00 UTC reset.">After Reset</span>':'');
+      const tags=(r.end==null?'<span class="tag ok">Live</span>':'')+(r.partial?'<span class="tag">Partial</span>':'')+(r===bestR?`<span class="tag bst" data-tip="Your best EXP rate this day: ${fmtE(rate30(r))} per 30 min.">Best Rate</span>`:'')+(r.lvl>0&&counts(r)?`<span class="tag lv">Level Up${r.lvl>1?' ×'+r.lvl:''}</span>`:'')+(!counts(r)?'<span class="tag tst" data-tip="Doesn\'t count: not in run counts, farm time, EXP rates or plans. Change Style to count it again.">Test</span>':isEarly(r)?'<span class="tag bad">Left Early</span>':'')+(r.cut?'<span class="tag" data-tip="Split at the 00:00 UTC reset. The rest of this run is in the next day.">Reset Cut</span>':'')+(r.ds?'<span class="tag" data-tip="Continued from before the 00:00 UTC reset.">After Reset</span>':'');
       const gv=gain(r),gn=gv==null?'-':gv>=0?'+'+gv.toFixed(2)+'%':'check';
       const sel=(f,opts)=>`<select class="mini sel" data-f="${f}" data-id="${esc(r.id)}">${opts.map(([v,l])=>`<option value="${v}"${String(r[f]??'')===String(v)?' selected':''}>${l}</option>`).join('')}</select>`;
-      h+=`<tr><td class="ft"><div>${esc(clk(r.start))} - ${r.end==null?'now':esc(clk(r.end))}</div><div class="len">Farmed for <b class="num">${farmedFor(len)}</b></div>${tags?`<div class="tg">${tags}</div>`:''}${brk!=null?`<div class="small">${hm(brk)} break</div>`:''}</td><td class="c nw">${TIERNAME[r.map]||MAPS[r.map]||'-'}</td><td class="c">${charCell2(r)}</td><td class="c">${db.lds.filter(x=>x.sid===r.id).length}</td>
-      <td class="c"><span class="exp"><input class="mini xs" type="number" step="0.01" data-f="expStart" data-id="${esc(r.id)}" value="${r.expStart!=null?+(+r.expStart).toFixed(3):''}" aria-label="EXP in">% - <input class="mini xs" type="number" step="0.01" data-f="expEnd" data-id="${esc(r.id)}" value="${r.expEnd!=null?+(+r.expEnd).toFixed(3):''}" aria-label="EXP out">%</span></td>
-      <td class="c num nw" data-tip="${(()=>{const a=runAbs(r);return a!=null?fmtE(a)+' EXP':''})()}${r.lvl?' Includes a level up.':''}">${gn}</td><td class="c">${sel('party',[['','?'],[1,'Solo'],[2,'Duo'],[3,'Trio']])}</td><td class="c">${buffSummary(r)}</td>
+      const rc=[!counts(r)?'trun':r.lvl>0?'lvup':'',r===bestR?'best':''].filter(Boolean).join(' '),rv=rate30(r);
+      h+=`<tr${rc?` class="${rc}"`:''}><td class="ft"><div>${esc(clk(r.start))} - ${r.end==null?'now':esc(clk(r.end))}</div><div class="len">Farmed for <b class="num">${farmedFor(len)}</b></div>${tags?`<div class="tg">${tags}</div>`:''}${brk!=null?`<div class="small">${hm(brk)} break</div>`:''}</td><td class="c nw">${TIERNAME[r.map]||MAPS[r.map]||'-'}</td><td class="c">${charCell2(r)}</td><td class="c">${db.lds.filter(x=>x.sid===r.id).length}</td>
+      <td class="c"><span class="exp"><input class="mini xs" type="number" step="0.01" data-f="expStart" data-id="${esc(r.id)}" value="${r.expStart!=null?+(+r.expStart).toFixed(3):''}" aria-label="EXP in">% - <input class="mini xs" type="number" step="0.01" data-f="expEnd" data-id="${esc(r.id)}" value="${r.expEnd!=null?+(+r.expEnd).toFixed(3):''}" aria-label="EXP out">%</span>${(()=>{const a=runAbs(r);return a!=null?`<div class="xraw num" data-tip="EXP made in this run, counting level ups.">${Math.round(a).toLocaleString(LOC)} EXP (${fmtE(a)})</div>`:''})()}</td>
+      <td class="c num nw" data-tip="${(()=>{const a=runAbs(r);return a!=null?fmtE(a)+' EXP':''})()}${r.lvl?' Includes a level up.':''}">${gn}${rv!=null?`<div class="r30${r===bestR?' best':''}" data-tip="EXP per 30 minutes in this run.${r===bestR?' Best of the day.':''}">${fmtE(rv)}/30m</div>`:''}</td><td class="c">${sel('party',[['','?'],[1,'Solo'],[2,'Duo'],[3,'Trio']])}<div class="tsel">${sel('tset',[['manual','Manual'],['tp','TP'],['test','Test (don\'t count)']])}</div></td><td class="c">${buffSummary(r)}</td>
       <td class="note"><input class="mini w" data-f="note" data-id="${esc(r.id)}" value="${esc(r.note||'')}" aria-label="Note"></td><td><button class="x" data-dels="${esc(r.id)}" aria-label="Delete">×</button></td></tr>`})}
   $('#sBody').innerHTML=h||'<tr><td colspan="10" class="empty">No runs yet. A run starts when the map name shows up.</td></tr>';
 }
@@ -1662,7 +1691,7 @@ $('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.range=
 /* ---------- per-day summary (used by calendar + Copy for Claude) ---------- */
 function daySum(d){const runs=d.runs,lds=[...d.lds].sort((p,q)=>p.t-q.t),wg=runs.filter(r=>{const g=gain(r);return g!=null&&g>=0}),gs=wg.reduce((t,r)=>t+gain(r),0),
     gft=wg.reduce((t,r)=>t+((r.end??Date.now())-r.start),0),party={},maps={},chars={};for(const r of runs){if(r.party)party[r.party]=(party[r.party]||0)+1;if(r.map)maps[r.map]=(maps[r.map]||0)+1;if(r.char)chars[r.char]=(chars[r.char]||0)+1}
-  return{runs:runs.length,farm:farm(d.start,d.end),lds:lds.length,flags:new Set(lds.map(x=>x._flag)).size,expGain:wg.length?gs:null,expPerRun:wg.length?gs/wg.length:null,
+  return{runs:runs.length,farm:farm(d.start,d.end,1),lds:lds.length,flags:new Set(lds.map(x=>x._flag)).size,expGain:wg.length?gs:null,expPerRun:wg.length?gs/wg.length:null,
     expPerHour:wg.length&&gft>=10*MIN?gs/(gft/3600000):null,early:runs.filter(isEarly).length,party,maps,chars,
     firstLd:lds.length&&runs.length?farm(d.start,lds[0].t):null,missBuff:runs.filter(r=>r.buffMiss&&r.buffMiss.length).length}}
 const PN={1:'Solo',2:'Duo',3:'Trio'},partyTxt=p=>Object.keys(p).sort().map(k=>(PN[k]||k+'p')+(p[k]>1?' ×'+p[k]:'')).join(', ')||'-';
@@ -1720,7 +1749,7 @@ const needAt=L=>L>=200&&L<=299?NEED[L-200]:null;
 const posOf=(L,p)=>L>=300?CUM[100]:L>=200?CUM[L-200]+NEED[L-200]*Math.min(100,Math.max(0,p||0))/100:null;
 function lvOf(pos){if(pos>=CUM[100])return{level:300,pct:0};let i=0;while(i<99&&CUM[i+1]<=pos)i++;return{level:200+i,pct:Math.max(0,(pos-CUM[i])/NEED[i]*100)}}
 const fmtE=x=>{if(x==null||!isFinite(x))return'-';const a=Math.abs(x);return a>=1e12?(x/1e12).toLocaleString(LOC,{maximumFractionDigits:a>=1e14?0:2})+'T':a>=1e9?(x/1e9).toFixed(1)+'B':Math.round(x).toLocaleString(LOC)};
-const lvTxt=(L,p)=>L==null?'-':L>=300?'Lv.300':`Lv.${L} · ${(+p).toFixed(2)}%`;
+const lvTxt=(L,p)=>L==null?'-':L>=300?'Lv.300':+p>=99.995?lvTxt(L+1,0):`Lv.${L} · ${(+p).toFixed(2)}%`;
 const RANK_API='https://maplewordle-account.hanayuki.workers.dev/maple';
 db.chars=db.chars||{};db.checkins=db.checkins||[];db.plans=db.plans||[];
 for(const k of Object.keys(db.chars)){const c=db.chars[k];if(!c||typeof c!=='object'){delete db.chars[k];continue}c.name=c.name||k}
@@ -1767,8 +1796,9 @@ if(!S.qwEnd)S.qwEnd=QW_END;
 // a run's EXP with the level bonus taken out (what it gives at 100%), so runs at different levels compare fairly
 function runBase(r){if(r.expStart==null||r.expEnd==null||!r.level)return null;const L1=r.level,L0=r.levelStart||(L1-(r.lvl||0)),a=posOf(L0,r.expStart),b=posOf(L1,r.expEnd);if(a==null||b==null||b<a)return null;
   const m=mobOf(r.map);let s=0,lo=a;while(lo<b-1e-6){const L=lvOf(lo).level;if(L>=300)break;const end=Math.min(b,CUM[L-199]);s+=(end-lo)/lvMult(L,m);lo=end}return s}
-const setupKey=r=>(MSH[r.map]||'Map ?')+' · '+(PN[r.party]||'Party ?');
-function rateInfo(n){const xs=db.sessions.filter(r=>r.char===n&&r.end&&r.end-r.start>=5*MIN).map(r=>({r,base:runBase(r),h:(r.end-r.start)/3600000})).filter(x=>x.base!=null).sort((a,b)=>b.r.start-a.r.start);
+const STYLE={manual:'Manual',tp:'TP'},runStyle=r=>r.tset==='tp'?'tp':'manual';
+const setupKey=r=>(MSH[r.map]||'Map ?')+' · '+(PN[r.party]||'Party ?')+' · '+STYLE[runStyle(r)];
+function rateInfo(n){const xs=db.sessions.filter(r=>r.char===n&&counts(r)&&r.end&&r.end-r.start>=5*MIN).map(r=>({r,base:runBase(r),h:(r.end-r.start)/3600000})).filter(x=>x.base!=null).sort((a,b)=>b.r.start-a.r.start);
   const b30=a=>a.length?a.reduce((s,x)=>s+x.base,0)/a.reduce((s,x)=>s+x.h,0)/2:null,
     mob=a=>{const c={};for(const x of a){const m=mobOf(x.r.map);c[m]=(c[m]||0)+1}const top=Object.entries(c).sort((p,q)=>q[1]-p[1])[0];return top?+top[0]:290},by={};
   for(const x of xs)(by[setupKey(x.r)]=by[setupKey(x.r)]||[]).push(x);
@@ -1779,6 +1809,40 @@ function charRate(n){const c=db.chars[n]||{},m=c.rateMode||'auto',ri=rateInfo(n)
   if(m==='manual'&&c.rateManual>0){const mob=c.rateMob||290;return out(L?c.rateManual*1e12/lvMult(L,mob):c.rateManual*1e12,mob,'Your number')}
   if(m.startsWith('set:')){const s=ri.by.find(b=>b.k===m.slice(4));if(s&&s.base)return out(s.base,s.mob,`${s.k}, ${s.n} run${s.n>1?'s':''}`)}
   return ri.base?out(ri.base,ri.mob,`Last ${ri.nRecent} run${ri.nRecent>1?'s':''}`):{base:null,mob:290,per30:null,label:'No runs yet'}}
+// ---------- plan EXP rates: which runs a plan uses ----------
+// f = {src:'runs', map:'any'|'adv2'.., party:'any'|'1'|'2'|'3'|'23', style:'any'|'manual'|'tp', last:10|20|50|0 (0 = all)}
+//  or {src:'own', own: T per 30 min at your level now, map/mob for the level bonus}
+const PARTYF=[['any','Any party'],['1','Solo'],['2','Duo'],['3','Trio'],['23','Duo or Trio']];
+const LASTF=[[10,'Last 10 runs'],[20,'Last 20 runs'],[50,'Last 50 runs'],[0,'All runs']];
+const defRate=()=>({src:'runs',map:'any',party:'any',style:'any',last:10});
+function runsOf(n){return db.sessions.filter(r=>r.char===n&&counts(r)&&r.end&&r.end-r.start>=5*MIN).map(r=>({r,base:runBase(r),h:(r.end-r.start)/3600000})).filter(x=>x.base!=null).sort((a,b)=>b.r.start-a.r.start)}
+const topMob=a=>{const c={};for(const x of a){const m=mobOf(x.r.map);c[m]=(c[m]||0)+1}const t=Object.entries(c).sort((p,q)=>q[1]-p[1])[0];return t?+t[0]:290};
+function rateName(f,wl){f=f||defRate();if(f.src==='own')return'My own number'+(f.own>0?' ('+f.own+'T)':'');const p=[];
+  if(f.map!=='any')p.push(MSH[f.map]||f.map);if(f.party!=='any')p.push((PARTYF.find(x=>x[0]===f.party)||[0,'?'])[1]);if(f.style!=='any')p.push(STYLE[f.style]||f.style);
+  const nm=p.length?p.join(' · '):'All setups';return wl?nm+', '+(f.last>0?'last '+f.last+' runs':'all runs'):nm}
+function rateFrom(n,f,L){f=f||defRate();
+  if(f.src==='own'){const mob=f.map&&f.map!=='any'?mobOf(f.map):f.mob||290,v=f.own>0?f.own*1e12:null;
+    return{f,src:'own',mob,n:0,all:0,base:v?(L?v/lvMult(L,mob):v):null,per30:v,name:rateName(f),label:'Your number'}}
+  const all=runsOf(n).filter(x=>(f.map==='any'||x.r.map===f.map)&&(f.party==='any'||(f.party==='23'?x.r.party>=2:String(x.r.party)===String(f.party)))&&(f.style==='any'||runStyle(x.r)===f.style)),
+    use=f.last>0?all.slice(0,f.last):all;
+  if(!use.length)return{f,src:'runs',mob:290,n:0,all:0,base:null,per30:null,name:rateName(f),label:'No runs'};
+  const h=use.reduce((s,x)=>s+x.h,0),base=use.reduce((s,x)=>s+x.base,0)/h/2,mob=topMob(use),mix={};for(const x of use){const k=setupKey(x.r);mix[k]=(mix[k]||0)+1}
+  return{f,src:'runs',mob,n:use.length,all:all.length,h,base,per30:L?base*lvMult(L,mob):base,from:use[use.length-1].r.start,to:use[0].r.start,
+    mix:Object.entries(mix).sort((a,b)=>b[1]-a[1]),name:rateName(f),full:rateName(f,1),label:`${rateName(f)}, ${use.length} run${use.length>1?'s':''}`}}
+// what the old character-wide "Use" pick meant, for plans made before v62
+function rateFromMode(c){const m=(c&&c.rateMode)||'auto';
+  if(m==='manual'&&c.rateManual>0)return{src:'own',own:c.rateManual,map:'any',mob:c.rateMob||290,party:'any',style:'any',last:10};
+  if(m.startsWith('set:')){const[a,b,st]=m.slice(4).split(' · ');return{src:'runs',map:Object.keys(MSH).find(k=>MSH[k]===a)||'any',party:Object.keys(PN).find(k=>PN[k]===b)||'any',style:Object.keys(STYLE).find(k=>STYLE[k]===st)||'any',last:20}}
+  return defRate()}
+// two setups to compare: your most farmed map vs the next one (Duo and Trio go together)
+function defPair(n){const by={};for(const x of runsOf(n))if(x.r.map)(by[x.r.map]=by[x.r.map]||[]).push(x.r.party||0);
+  const pty=a=>{const s=new Set(a.filter(Boolean));return s.size===1?String([...s][0]):!s.has(1)&&s.size?'23':'any'},M=Object.entries(by).sort((a,b)=>b[1].length-a[1].length);
+  const mk=(m,p)=>({src:'runs',map:m,party:p,style:'any',last:20});
+  if(M.length>=2)return[mk(M[0][0],pty(M[0][1])),mk(M[1][0],pty(M[1][1]))];
+  if(M.length===1){const s=new Set(M[0][1]);if(s.has(1)&&(s.has(2)||s.has(3)))return[mk(M[0][0],'1'),mk(M[0][0],'23')]}
+  return[defRate(),{...defRate(),style:'tp'}]}
+for(const c of Object.values(db.chars))if(c&&typeof c.rateMode==='string'&&c.rateMode.startsWith('set:')&&c.rateMode.split(' · ').length===2)c.rateMode+=' · Manual';
+for(const p of db.plans){if(!p.type)p.type='goal';if(!p.rate)p.rate=rateFromMode(db.chars[p.char])}
 // farming hours from EXP position a to b, level by level (each level has its own EXP size and level bonus)
 function hrsBetween(a,b,R){if(!R||!R.base||a==null||b==null)return null;const sg=b>=a?1:-1;let lo=Math.min(a,b),hi=Math.max(a,b),h=0;
   while(lo<hi-1e-6){const L=lvOf(lo).level;if(L>=300)break;const end=Math.min(hi,CUM[L-199]);h+=(end-lo)/(R.base*2*lvMult(L,R.mob));lo=end}return sg*h}
@@ -1842,14 +1906,107 @@ const PACE={on:['On Pace','on'],ah:['Ahead','ah'],wah:['Way Ahead','wah'],be:['B
 function planEval(p,pt,R){const G=posOf(p.goalLevel,p.goalPct),dl=dlT(p);if(!pt||G==null||dl==null)return null;const pos=posOf(pt.level,pt.pct),t=pt.t,ok=!!(R&&R.base);if(pos==null)return null;
   const left=Math.max(0,G-pos),daysLeft=Math.max(0,(dl-t)/DAY),hoursLeft=ok?Math.max(0,hrsBetween(pos,G,R)):null,needPD=ok&&daysLeft>0?hoursLeft/daysLeft:null;
   let exp=null;if(t>=p.startT){const fr=Math.min(1,Math.max(0,(t-p.startT)/Math.max(1,dl-p.startT)));
-    if(ok){const tot=Math.max(0,hrsBetween(p.startPos,G,R)),hb=p.hpd>0?p.hpd*(t-p.startT)/DAY:tot*fr;exp=Math.min(G,advance(p.startPos,Math.min(hb,tot),R))}
+    if(p.type==='expday'&&p.expPD>0)exp=Math.min(G,p.startPos+p.expPD*1e12*(t-p.startT)/DAY);
+    else if(ok){const tot=Math.max(0,hrsBetween(p.startPos,G,R)),hb=p.hpd>0&&p.type!=='compare'?p.hpd*(t-p.startT)/DAY:tot*fr;exp=Math.min(G,advance(p.startPos,Math.min(hb,tot),R))}
     else exp=p.startPos+(G-p.startPos)*fr}
   const dh=exp!=null&&ok?hrsBetween(exp,pos,R):null,T1=S.paceOnH||1,T2=Math.max(3*T1,(needPD||0)/3);
   const st=left<=0?'done':dh==null?null:Math.abs(dh)<=T1?'on':dh>T2?'wah':dh>T1?'ah':dh<-T2?'wbe':'be';
   return{G,pos,left,daysLeft,hoursLeft,needPD,expPD:daysLeft>0?left/daysLeft:null,runsLeft:hoursLeft!=null?hoursLeft*2:null,exp,dh,st,T1,T2,finishPlanned:p.hpd>0&&hoursLeft!=null?t+hoursLeft/p.hpd*DAY:null}}
+// ---------- plan cards ----------
+const PTYPE={goal:['Reach a level by a date','How many hours a day you need to hit your goal level by the date.'],
+  hours:['Farm X hours a day','You farm this many hours every day until the date: where you end up, and how fast you need to be for your goal.'],
+  expday:['Make X EXP a day','You make this much EXP every day: when you hit your goal, and how many hours a day that takes.'],
+  compare:['Compare two setups','Two EXP rates side by side (like Adv 2 Solo vs Adv 3 Duo or Trio): how much longer one takes.']};
+const shortD=t=>new Date(t).toLocaleDateString(LOC,{month:'short',day:'numeric'});
+const RATE_TIP="Which runs this plan uses to know how fast you farm.\nEach run's EXP is adjusted for the level bonus, so runs at other levels compare fairly.\nThe plan also counts the bonus changing as you level up.";
+function ratePick(p,k,n,cp,lab){const f=p[k]||defRate(),L=cp&&cp.level,R=rateFrom(n,f,L),runs=runsOf(n),own=f.src==='own',a=`data-pid="${p.id}" data-rk="${k}"`;
+  const maps=[...new Set(runs.map(x=>x.r.map).filter(Boolean))];if(f.map&&f.map!=='any'&&!maps.includes(f.map))maps.push(f.map);
+  const o=(v,l,cur)=>`<option value="${esc(String(v))}"${String(cur)===String(v)?' selected':''}>${esc(l)}</option>`,cnt=m=>runs.filter(x=>x.r.map===m).length;
+  const bon=R.base&&L?Math.round(lvMult(L,R.mob)*100):null,at=L?` at Lv.${L}`+(bon?` (${bon}% level bonus)`:''):'';
+  let line;
+  if(own)line=R.per30?`You make <b>${fmtE(R.per30)}</b> per 30 min${at}, vs Lv.${R.mob} monsters.`:'Type how much EXP you make in 30 min at your level now.';
+  else if(!R.n)line=`<span class="rwarn">No runs match this.</span> Farm a few runs this way, or pick My own number.`;
+  else line=`From <b>${R.n} run${R.n>1?'s':''}</b>${R.n<R.all?` (your newest ${R.n} of ${R.all})`:''}, ${esc(shortD(R.from))}${shortD(R.from)!==shortD(R.to)?' to '+esc(shortD(R.to)):''}, ${R.h.toFixed(1)}h farmed: `+
+    R.mix.map(([s,c])=>`${esc(s)} ×${c}`).join(', ')+`.<br>That's <b>${fmtE(R.per30)}</b> per 30 min${at}.`+(R.n<3?` <span class="rwarn">Only ${R.n} run${R.n>1?'s':''}, so this can be off.</span>`:'');
+  return`<div class="prate"><div class="rh"><span data-tip="${esc(RATE_TIP)}">${esc(lab||'EXP Rate From')}</span>${R.per30?`<b class="num">${fmtE(R.per30)} / 30 min</b>`:''}</div><div class="rs">
+    <select data-rf="map" ${a} aria-label="Map">${o('any',own?'Lv.'+(f.mob||290)+' monsters':'Any map',f.map||'any')}${maps.map(m=>o(m,(MSH[m]||m)+(own?'':` (${cnt(m)})`),f.map)).join('')}</select>
+    ${own?'':`<select data-rf="party" ${a} aria-label="Party">${PARTYF.map(([v,l])=>o(v,l,f.party)).join('')}</select><select data-rf="style" ${a} aria-label="Farming style" data-tip="Manual = runs with the Manual farming timers on. TP = runs with the TP farming timers on.">${o('any','Any style',f.style)}${o('manual','Manual',f.style)}${o('tp','TP',f.style)}</select>`}
+    <select data-rf="last" ${a} aria-label="Which runs">${LASTF.map(([v,l])=>o(v,l,own?'':f.last)).join('')}${o('own','My own number',own?'own':'')}</select>
+    ${own?`<span class="u"><input type="number" data-rf="own" ${a} min="0" step="0.01" value="${f.own||''}" aria-label="EXP per 30 min in trillions"><em>T per 30 min</em></span>`:''}
+  </div><div class="rline">${line}</div></div>`}
+function planCard(p,n,cp,now,hpdR){const t=PTYPE[p.type]?p.type:'goal',pt=cp?{...cp,t:now}:null,L=cp&&cp.level,RA=rateFrom(n,p.rate,L),e=planEval(p,pt,RA),dl=dlT(p),
+    pos=cp?posOf(cp.level,cp.pct):null,G=posOf(p.goalLevel,p.goalPct),D=dl!=null?Math.max(0,(dl-now)/DAY):null,done=e&&e.left<=0,
+    tile=(l,v,tip,sm)=>`<div><span class="lbl"${tip?` data-tip="${esc(tip)}"`:''}>${l}</span><b class="num">${v}</b>${sm?`<span class="small">${sm}</span>`:''}</div>`,
+    inp=(f,v,at,lab)=>`<input ${at} data-pf="${f}" data-pid="${p.id}" value="${v==null?'':esc(String(v))}" aria-label="${lab}">`,
+    goalIn=`<span>Goal Lv</span>${inp('goalLevel',p.goalLevel,'type="number" min="201" max="300"','Goal level')}${inp('goalPct',p.goalPct,'type="number" min="0" max="99.999" step="0.1"','Goal percent')}<span>%</span>`,
+    dateIn=inp('deadline',p.deadline||'','type="date" data-tip="Counts until the end of this day (00:00 UTC reset). Quanah World ends Mar 9, 2027 at 23:59 UTC."','Deadline'),
+    day=x=>x?esc(mdayL(mday(x))):'-',late=x=>dl&&x>dl?' (late)':'',hrs=h=>h==null?'-':(h<10?h.toFixed(1):Math.round(h).toLocaleString(LOC))+'h',
+    lvAt=x=>x==null?'-':(o=>lvTxt(o.level,o.pct))(lvOf(Math.min(CUM[100],x))),pill=(c,txt,tip)=>`<span class="pill ${c}"${tip?` data-tip="${esc(tip)}"`:''}>${txt}</span>`;
+  let st='',ins='',body='',rates=ratePick(p,'rate',n,cp,t==='compare'?'Setup A: '+rateName(p.rate):null);
+  if(t==='goal'){const s=e&&e.st?PACE[e.st]:null,fin=p.hpd?e&&e.finishPlanned:hpdR&&e&&e.hoursLeft!=null&&e.left>0?now+e.hoursLeft/hpdR*DAY:null;
+    st=s?pill(s[1],s[0]+(e.dh!=null&&e.st!=='done'?' '+pctTxt(e.dh):''),`You're ${e.dh==null?'-':Math.abs(e.dh).toFixed(1)+' farming hours '+(e.dh>=0?'ahead of':'behind')} this plan.\nOn Pace = within ${e.T1}h. Way Ahead or Behind = over ${e.T2.toFixed(1)}h.`):pill('','No Rate','Needs your EXP per 30 min to compare hours.');
+    ins=`<div class="pgoal">${goalIn}<span>by</span>${dateIn}</div><div class="pgoal"><span data-tip="Leave empty to spread your farming hours evenly until the deadline. Fill it in to plan a fixed number of hours per day.">Planned Hours per Day</span>${inp('hpd',p.hpd||'','type="number" min="0" max="24" step="0.5" placeholder="auto"','Planned hours per day')}</div>`;
+    body=tile('Hours per Day',e&&e.needPD!=null?e.needPD.toFixed(1)+'h':e&&e.daysLeft<=0&&e.left>0?'Past Due':'-','Farming hours per day you need from now until the deadline. Counts the level bonus and the bigger EXP bars at higher levels.')+
+      tile('Runs per Day',e&&e.needPD!=null?(e.needPD*2).toFixed(1):'-','30-minute runs per day.')+
+      tile('EXP per Day',e&&e.expPD!=null?fmtE(e.expPD):'-','Average EXP per day until the deadline. Hours per day is the steadier number, since the EXP per run changes with your level.')+
+      tile('EXP Left',e?fmtE(e.left):'-')+tile('Hours Left',hrs(e&&e.hoursLeft))+tile('Runs Left',e&&e.runsLeft!=null?Math.ceil(e.runsLeft).toLocaleString(LOC):'-')+
+      tile('Plan Says',e&&e.exp!=null?lvAt(e.exp):'-','Where this plan says you should be right now.')+
+      tile('Finish',fin?day(fin)+late(fin):'-',p.hpd?`If you farm ${p.hpd}h per day.`:hpdR?`At the ${hpdR.toFixed(1)}h per day you farmed over the last 7 days.`:'Needs a few days of runs.')}
+  else if(t==='hours'){const H=p.hpd>0?p.hpd:null,ok=!!(RA.base&&pos!=null),reach=ok&&H&&D!=null?advance(pos,H*D,RA):null,hit=ok&&H&&e&&e.hoursLeft!=null?now+e.hoursLeft/H*DAY:null,
+      mob=RA.mob||290,h1=pos!=null&&G!=null&&G>pos?hrsBetween(pos,G,{base:1,mob}):0,need30=H&&D>0&&L?h1/(H*D)*lvMult(L,mob):null,ratio=need30&&RA.per30?RA.per30/need30:null;
+    st=done?pill('done','Done'):!H?pill('','Type your hours'):ratio==null?pill('','No Rate','Needs your EXP per 30 min.'):ratio>=1?pill('ah','Fast Enough +'+Math.round((ratio-1)*100)+'%',`Your rate is ${Math.round((ratio-1)*100)}% faster than what this goal needs at ${H}h a day.`):pill('be','Too Slow −'+Math.round((1-ratio)*100)+'%',`You need to farm ${Math.round((1/ratio-1)*100)}% faster (or more hours) to hit this goal at ${H}h a day.`);
+    ins=`<div class="pgoal"><span>Farm</span>${inp('hpd',H||'','type="number" min="0.5" max="24" step="0.5" placeholder="8"','Hours per day')}<span>hours a day until</span>${dateIn}</div><div class="pgoal">${goalIn}</div>`;
+    body=tile("You'll Reach",lvAt(reach),`Where you'll be when the date ends, farming ${H||'?'}h every day at the rate above.`)+
+      tile('Goal Reached',done?'Done':hit?day(hit)+late(hit):'-',`The day you hit Lv.${p.goalLevel}${+p.goalPct?' · '+p.goalPct+'%':''} at ${H||'?'}h a day.`)+
+      tile('EXP per Day',reach!=null&&D>0?fmtE((reach-pos)/D):'-','Average EXP you make per day this way.')+
+      tile('Total Hours',H&&D!=null?hrs(H*D):'-','All the hours you farm until the date.',D!=null?Math.ceil(D)+' days':'')+
+      tile('Need per 30 Min',done?'-':need30!=null?fmtE(need30):'-',`How much EXP you need per 30 min (at Lv.${L||'?'} now) to hit your goal by the date, farming ${H||'?'}h a day.`,RA.per30&&need30?'you make '+fmtE(RA.per30):'')+
+      tile('Need per Day',e&&D>0&&!done?fmtE(e.left/D):'-','EXP per day you need to hit your goal by the date.')+
+      tile('Hours Needed',e&&e.needPD!=null&&!done?e.needPD.toFixed(1)+'h':'-','At the rate above, the hours a day you really need for your goal.',e&&e.needPD!=null&&!done?'per day':'')+
+      tile('Runs per Day',H?(H*2).toFixed(1):'-','30-minute runs per day.')}
+  else if(t==='expday'){const X=p.expPD>0?p.expPD*1e12:null,left=e?e.left:null,dG=X&&left!=null?left/X:null,fin=dG!=null?now+dG*DAY:null,
+      aH=e&&e.hoursLeft!=null&&dG>0?e.hoursLeft/dG:null,mob=RA.mob||290,lvH=l=>X&&RA.base?X/(RA.base*2*lvMult(l,mob)):null,lEnd=Math.min(299,p.goalLevel-(+p.goalPct>0?0:1)),
+      hNow=L?lvH(L):null,hEnd=lvH(lEnd),by=X&&D!=null&&pos!=null?pos+X*D:null;
+    st=done?pill('done','Done'):!X?pill('','Type your EXP'):!dl?'':fin<=dl?pill('ah','On Time · '+Math.floor((dl-fin)/DAY)+'d early'):pill('be','Late · '+Math.ceil((fin-dl)/DAY)+'d',`At ${p.expPD}T a day you hit your goal ${Math.ceil((fin-dl)/DAY)} days after the date.`);
+    ins=`<div class="pgoal"><span>Make</span>${inp('expPD',p.expPD||'','type="number" min="0.1" step="0.5" placeholder="30"','EXP per day in trillions')}<span>T EXP a day</span></div><div class="pgoal">${goalIn}<span>by</span>${dateIn}</div>`;
+    body=tile('Goal Reached',done?'Done':fin?day(fin)+late(fin):'-',`The day you hit Lv.${p.goalLevel}${+p.goalPct?' · '+p.goalPct+'%':''} making ${p.expPD||'?'}T a day.`)+
+      tile('Days to Goal',dG!=null&&!done?Math.ceil(dG).toLocaleString(LOC):'-')+
+      tile('Hours per Day',aH!=null?aH.toFixed(1)+'h':'-',`Hours a day it takes to make ${p.expPD||'?'}T at the rate above. Your level bonus changes as you level, so this is the average until your goal.`,hNow&&hEnd&&Math.abs(hNow-hEnd)>=0.1?`${hNow.toFixed(1)}h now, ${hEnd.toFixed(1)}h at Lv.${lEnd}`:'')+
+      tile('Runs per Day',aH!=null?(aH*2).toFixed(1):'-','30-minute runs per day.')+
+      tile('Need per Day',e&&D>0&&!done?fmtE(e.left/D):'-','EXP per day you need to hit your goal by the date.')+
+      tile('By the Date',lvAt(by),`Where ${p.expPD||'?'}T a day gets you by the end of the date.`)+
+      tile('EXP Left',e?fmtE(e.left):'-')+tile('Hours Left',hrs(e&&e.hoursLeft),'Farming hours until your goal at the rate above.')}
+  else{const RB=rateFrom(n,p.rateB,L),eB=planEval(p,pt,RB),H=p.hpd>0?p.hpd:hpdR,A={R:RA,e},B={R:RB,e:eB};
+    rates+=ratePick(p,'rateB',n,cp,'Setup B: '+rateName(p.rateB));
+    const col=(f)=>`<td class="r">${f(A)}</td><td class="r">${f(B)}</td>`,dS=x=>esc(shortD(x))+(dl&&x>dl?' <span class="rwarn">late</span>':''),
+      lvS=x=>{const o=lvOf(Math.min(CUM[100],x));return o.level>=300?'Lv.300':`Lv.${o.level} · ${o.pct.toFixed(1)}%`},fin=x=>H&&x.e&&x.e.hoursLeft!=null?now+x.e.hoursLeft/H*DAY:null;
+    const rows=[['Per 30 Min Now',x=>x.R.per30?fmtE(x.R.per30):'-',`What each setup makes in 30 min at Lv.${L||'?'} now.`],
+      ['Hours Left',x=>hrs(x.e&&x.e.hoursLeft),'Farming hours until your goal.'],
+      ['Hours per Day',x=>x.e&&x.e.needPD!=null&&!done?x.e.needPD.toFixed(1)+'h':'-','Hours a day you need to hit your goal by the date.'],
+      [`Finish at ${H?H.toFixed(1)+'h':'?'} a Day`,x=>{const f=fin(x);return f?dS(f):'-'},p.hpd?`If you farm ${p.hpd}h a day.`:'At the hours a day you farmed over the last 7 days. Type your own hours above to change it.'],
+      ['By the Date',x=>H&&x.R.base&&pos!=null&&D!=null?lvS(advance(pos,H*D,x.R)):'-',`Where you'd be when the date ends at ${H?H.toFixed(1):'?'}h a day.`]];
+    const hA=e&&e.hoursLeft,hB=eB&&eB.hoursLeft;let sum='';
+    if(done)st=pill('done','Done');
+    else if(hA&&hB){const aF=hA<=hB,fast=aF?'A':'B',slow=aF?'B':'A',fh=Math.min(hA,hB),sh=Math.max(hA,hB),pc=Math.round((sh/fh-1)*100),dh=sh-fh;
+      st=pc<1?pill('on','Same Speed'):pill('ah',`${fast} is ${pc}% faster`,`Setup ${fast} needs ${Math.round(dh)} fewer farming hours for this goal.`);
+      sum=pc<1?'Both setups take about the same time.':`<b>${esc((aF?RB:RA).name)}</b> takes <b>${Math.round(dh).toLocaleString(LOC)}h more</b> than <b>${esc((aF?RA:RB).name)}</b> (+${pc}%).`+(H?` At ${H.toFixed(1)}h a day, that's <b>${(dh/H).toFixed(1)} more days</b>.`:'')}
+    else st=pill('','Needs Both Rates','Pick runs (or type a number) for both setups.');
+    ins=`<div class="pgoal">${goalIn}<span>by</span>${dateIn}</div><div class="pgoal"><span data-tip="Used for the finish dates. Empty = what you farmed per day over the last 7 days.">Hours a Day</span>${inp('hpd',p.hpd||'',`type="number" min="0.5" max="24" step="0.5" placeholder="${hpdR?hpdR.toFixed(1):'auto'}"`,'Hours per day')}</div>`;
+    body=`<table class="cmp"><thead><tr><th></th><th class="r">A</th><th class="r">B</th></tr></thead><tbody>${rows.map(([l,f,tip])=>`<tr><th><span data-tip="${esc(tip)}">${l}</span></th>${col(f)}</tr>`).join('')}</tbody></table>${sum?`<p class="psum">${sum}</p>`:''}`}
+  return`<article class="card plan" data-ptype="${t}"><div class="ph"><input class="pn" data-pf="name" data-pid="${p.id}" value="${esc(p.name)}" aria-label="Plan name">${st}</div>
+    <select class="ptype" data-pf="type" data-pid="${p.id}" aria-label="Plan type">${Object.entries(PTYPE).map(([k,v])=>`<option value="${k}"${k===t?' selected':''}>${esc(v[0])}</option>`).join('')}</select>
+    <p class="pdesc">${esc(PTYPE[t][1])}</p>${ins}${rates}${t==='compare'?body:`<div class="pk">${body}</div>`}
+    <div class="btnrow" style="justify-content:space-between"><span class="small">${dl?Math.max(0,Math.ceil((dl-now)/DAY))+' days left':''}</span><button class="btn sm danger" data-delplan="${p.id}">Delete</button></div></article>`}
+function newPlan(n,t){const cp=curPoint(n),d=S.qwEnd||new Date(Date.now()+30*DAY).toISOString().slice(0,10),hp=recentHPD(n),rp=recentPerDay(n);
+  const f0=db.plans.find(x=>x.char===n);
+  const p={id:uid(),char:n,name:nextPlanName(n),type:t,goalLevel:f0?f0.goalLevel:Math.min(300,cp.level+2),goalPct:f0?f0.goalPct:0,deadline:f0&&f0.deadline||d,hpd:null,startT:Date.now(),startPos:posOf(cp.level,cp.pct),rate:defRate()};
+  planDefaults(p,n,hp,rp);return p}
+function planDefaults(p,n,hp,rp){if(p.type==='hours'&&!(p.hpd>0))p.hpd=hp?Math.max(0.5,Math.round(hp*2)/2):8;
+  if(p.type==='expday'&&!(p.expPD>0))p.expPD=rp?Math.max(0.1,+(rp/1e12).toFixed(1)):20;
+  if(p.type==='compare'&&!p.rateB){const[a,b]=defPair(n);p.rate=a;p.rateB=b}}
 function recentPerDay(n){const P=points(n);if(P.length<2)return null;const now=Date.now(),a=P.find(x=>x.t>=now-7*DAY)||P[0],b=P[P.length-1],d=(b.t-a.t)/DAY;if(d<0.5)return null;const g=posOf(b.level,b.pct)-posOf(a.level,a.pct);return g>0?g/d:null}
 // farming hours per day over the last 7 days (counted from the first run in that window)
-function recentHPD(n){const now=Date.now(),rs=db.sessions.filter(r=>r.char===n&&r.start>=now-7*DAY);if(!rs.length)return null;const first=Math.min(...rs.map(r=>r.start)),days=Math.max(1,(now-mday(first))/DAY);
+function recentHPD(n){const now=Date.now(),rs=db.sessions.filter(r=>r.char===n&&counts(r)&&r.start>=now-7*DAY);if(!rs.length)return null;const first=Math.min(...rs.map(r=>r.start)),days=Math.max(1,(now-mday(first))/DAY);
   return rs.reduce((s,r)=>s+((r.end??r.last??now)-r.start),0)/3600000/days}
 function dailyRows(n){const by=new Map();for(const p of points(n))by.set(mday(p.t),p);const cp=curPoint(n);if(cp&&cp.src==='Live')by.set(mday(cp.t),cp);return[...by.entries()].sort((a,b)=>b[0]-a[0])}
 function nextPlanName(n){const used=new Set(db.plans.filter(p=>p.char===n).map(p=>p.name));for(const L of'ABCDEFGHIJ')if(!used.has('Plan '+L))return'Plan '+L;return'Plan'}
@@ -1886,40 +2043,26 @@ function renderExp(){if(S.app!=='exp')return;const L=charList(),n=sel(),now=Date
       <div class="f"><span>Monster Level</span><select id="xRateMob" aria-label="Monster level"><option value="290">Lv.290 (Advanced)</option><option value="280">Lv.280 (Intermediate)</option><option value="270">Lv.270 (Basic)</option></select></div>`:''}
     ${ri.by.length?`<table style="margin-top:8px"><thead><tr><th>Setup</th><th class="r">Runs</th><th class="r" data-tip="What this setup gives at your level now.">Per 30 Min</th></tr></thead><tbody>${ri.by.map(b=>{const v=cp?b.base*lvMult(cp.level,b.mob):b.base;return`<tr><td>${esc(b.k)}</td><td class="r">${b.n}</td><td class="r num">${fmtE(v)}${pct30(v)}</td></tr>`}).join('')}</tbody></table>`:'<p class="hint">Farm runs with LD Watch capturing to measure this, or pick My Own Number.</p>'}`;
   $('#xRateMode').value=(c.rateMode&&[...$('#xRateMode').options].some(o=>o.value===c.rateMode))?c.rateMode:'auto';if($('#xRateMob'))$('#xRateMob').value=String(c.rateMob||290);
-  const plans=db.plans.filter(p=>p.char===n);
-  $('#xPlans').innerHTML=plans.map(p=>{const e=planEval(p,cp?{...cp,t:now}:null,R),st=e&&e.st?PACE[e.st]:null,exL=e&&e.exp!=null?lvOf(e.exp):null,dl=dlT(p),
-      fin=p.hpd?e&&e.finishPlanned:hpdR&&e&&e.hoursLeft!=null&&e.left>0?now+e.hoursLeft/hpdR*DAY:null;
-    return`<article class="card plan"><div class="ph"><input class="pn" data-pf="name" data-pid="${p.id}" value="${esc(p.name)}" aria-label="Plan name">${st?`<span class="pill ${st[1]}" data-tip="${esc(`You're ${e.dh==null?'-':Math.abs(e.dh).toFixed(1)+' farming hours '+(e.dh>=0?'ahead of':'behind')} this plan.\nOn Pace = within ${e.T1}h. Way Ahead or Behind = over ${e.T2.toFixed(1)}h.`)}">${st[0]}${e.dh!=null&&e.st!=='done'?' '+pctTxt(e.dh):''}</span>`:'<span class="pill" data-tip="Needs your EXP per 30 min to compare hours.">No Rate</span>'}</div>
-      <div class="pgoal"><span>Goal Lv</span><input type="number" data-pf="goalLevel" data-pid="${p.id}" min="201" max="300" value="${p.goalLevel}" aria-label="Goal level"><input type="number" data-pf="goalPct" data-pid="${p.id}" min="0" max="99.999" step="0.1" value="${p.goalPct}" aria-label="Goal percent"><span>% by</span><input type="date" data-pf="deadline" data-pid="${p.id}" value="${esc(p.deadline||'')}" aria-label="Deadline" data-tip="Counts until the end of this day (00:00 UTC reset). Quanah World ends Mar 9, 2027 at 23:59 UTC."></div>
-      <div class="pgoal"><span data-tip="Leave empty to spread your farming hours evenly until the deadline. Fill it in to plan a fixed number of hours per day.">Planned Hours per Day</span><input type="number" data-pf="hpd" data-pid="${p.id}" min="0" max="24" step="0.5" value="${p.hpd||''}" placeholder="auto" aria-label="Planned hours per day"></div>
-      <div class="pk">
-        <div><span class="lbl" data-tip="Farming hours per day you need from now until the deadline. Counts the level bonus and the bigger EXP bars at higher levels.">Hours per Day</span><b class="num">${e&&e.needPD!=null?e.needPD.toFixed(1)+'h':e&&e.daysLeft<=0&&e.left>0?'Past Due':'-'}</b></div>
-        <div><span class="lbl" data-tip="30-minute runs per day.">Runs per Day</span><b class="num">${e&&e.needPD!=null?(e.needPD*2).toFixed(1):'-'}</b></div>
-        <div><span class="lbl" data-tip="Average EXP per day until the deadline. Hours per day is the steadier number, since the EXP per run changes with your level.">EXP per Day</span><b class="num">${e&&e.expPD!=null?fmtE(e.expPD):'-'}</b></div>
-        <div><span class="lbl">EXP Left</span><b class="num">${e?fmtE(e.left):'-'}</b></div>
-        <div><span class="lbl">Hours Left</span><b class="num">${e&&e.hoursLeft!=null?Math.round(e.hoursLeft).toLocaleString(LOC)+'h':'-'}</b></div>
-        <div><span class="lbl">Runs Left</span><b class="num">${e&&e.runsLeft!=null?Math.ceil(e.runsLeft).toLocaleString(LOC):'-'}</b></div>
-        <div><span class="lbl" data-tip="Where this plan says you should be right now.">Plan Says</span><b class="num">${exL?lvTxt(exL.level,exL.pct):'-'}</b></div>
-        <div><span class="lbl" data-tip="${esc(p.hpd?`If you farm ${p.hpd}h per day.`:hpdR?`At the ${hpdR.toFixed(1)}h per day you farmed over the last 7 days.`:'Needs a few days of runs.')}">Finish</span><b class="num">${fin?esc(mdayL(mday(fin)))+(dl&&fin>dl?' (late)':''):'-'}</b></div>
-      </div>
-      <div class="btnrow" style="justify-content:space-between"><span class="small">${dl?Math.max(0,Math.ceil((dl-now)/DAY))+' days left':''}</span><button class="btn sm danger" data-delplan="${p.id}">Delete</button></div></article>`}).join('')||'<p class="hint">No plans yet. Add one with your goal, like Lv 298 at 50% before Quanah World ends.</p>';
+  const plans=db.plans.filter(p=>p.char===n),PR=Object.fromEntries(plans.map(p=>[p.id,rateFrom(n,p.rate,cp&&cp.level)]));
+  $('#xPlans').innerHTML=plans.map(p=>planCard(p,n,cp,now,hpdR)).join('')||'<p class="hint">No plans yet. Click Add Plan and pick what you want to know.</p>';
   renderRoad(cp,R,plans,hpdR,now);
   $('#ciHead').innerHTML=`<tr><th>Day</th><th class="r">Level</th><th class="r">%</th><th>From</th>${plans.map(p=>`<th class="r" data-tip="${esc(p.name)}: where the plan says you should be.">${esc(p.name)}</th><th class="r" data-tip="Farming hours ahead (+) or behind (-).">±</th><th>Status</th><th class="r" data-tip="Hours per day needed from that day on.">h/Day</th>`).join('')}<th></th></tr>`;
-  $('#ciBody').innerHTML=dailyRows(n).map(([d,pt])=>`<tr><td>${esc(mdayL(d))}</td><td class="r">${pt.level}</td><td class="r num">${(+pt.pct).toFixed(2)}%</td><td class="small">${pt.src}</td>${plans.map(p=>{const e=planEval(p,pt,R),ex=e&&e.exp!=null?lvOf(e.exp):null,st=e&&e.st?PACE[e.st]:null;
+  $('#ciBody').innerHTML=dailyRows(n).map(([d,pt])=>`<tr><td>${esc(mdayL(d))}</td><td class="r">${pt.level}</td><td class="r num">${(+pt.pct).toFixed(2)}%</td><td class="small">${pt.src}</td>${plans.map(p=>{const e=planEval(p,pt,PR[p.id]),ex=e&&e.exp!=null?lvOf(e.exp):null,st=e&&e.st?PACE[e.st]:null;
       return`<td class="r num">${ex?ex.level+' · '+ex.pct.toFixed(1)+'%':'-'}</td><td class="r num">${e&&e.dh!=null?pctTxt(e.dh):'-'}</td><td>${st&&e.exp!=null?`<span class="pill ${st[1]}">${st[0]}</span>`:'-'}</td><td class="r num">${e&&e.needPD!=null?e.needPD.toFixed(1):'-'}</td>`}).join('')}<td>${pt.id?`<button class="x" data-delci="${pt.id}" aria-label="Delete">×</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${5+plans.length*4}" class="empty">No check-ins yet. Runs add one per day by themselves.</td></tr>`;
 }
 // Road to Goal: every level from now to the goal, with its EXP size, level bonus and hours
 function renderRoad(cp,R,plans,hpdR,now){const ps=$('#roadPlan');
   ps.innerHTML=plans.map(p=>`<option value="${p.id}">${esc(p.name)}: Lv.${p.goalLevel}${+p.goalPct?' · '+p.goalPct+'%':''}</option>`).join('')+'<option value="">Next 5 Levels</option>';
   const pl=plans.find(p=>p.id===S.roadPlan)||(S.roadPlan===''?null:plans[0])||null;ps.value=pl?pl.id:'';
+  if(pl&&cp){const pr=rateFrom(pl.char,pl.rate,cp.level);if(pr.base)R=pr}
   if(document.activeElement!==$('#roadH'))$('#roadH').value=S.roadH||'';
   if(!cp||!R.base){$('#roadSum').textContent=!cp?'Needs your level first.':'Needs your EXP per 30 min first: farm a run, or type your own number.';$('#roadBody').innerHTML='';return}
   const pos=posOf(cp.level,cp.pct),e=pl?planEval(pl,{...cp,t:now},R):null,G=pl?posOf(pl.goalLevel,pl.goalPct):posOf(Math.min(300,cp.level+5),0);
-  const hpd=S.roadH>0?S.roadH:e&&e.needPD?e.needPD:hpdR||4,hsrc=S.roadH>0?'your number':e&&e.needPD?`what ${pl.name} needs`:hpdR?'your last 7 days':'a starting guess';
+  const hpH=pl&&pl.type==='hours'&&pl.hpd>0?pl.hpd:null,hpd=S.roadH>0?S.roadH:hpH||(e&&e.needPD?e.needPD:hpdR||4),hsrc=S.roadH>0?'your number':hpH?`${pl.name}'s hours`:e&&e.needPD?`what ${pl.name} needs`:hpdR?'your last 7 days':'a starting guess';
   const rows=[];let cum=0;for(let l=cp.level;l<300;l++){const lo=CUM[l-200],hi=CUM[l-199];if(lo>=G)break;const a=Math.max(pos,lo),b=Math.min(G,hi);if(b<=a)continue;
     const m=lvMult(l,R.mob),p30=R.base*m,h=(b-a)/(p30*2);cum+=h;rows.push({l,a,b,m,p30,h,cum,t:now+cum/hpd*DAY-60000,dbl:l>=275&&NEED[l-200]/NEED[l-201]>1.9})}
   const mx=Math.max(1e-9,...rows.map(r=>r.h)),qe=S.qwEnd?dlT({deadline:S.qwEnd}):null,qr=qe&&qe>now?lvOf(advance(pos,hpd*(qe-now)/DAY,R)):null;
-  $('#roadSum').innerHTML=`At <b>${hpd.toFixed(1)}h per day</b> (${esc(hsrc)}): ${rows.length?`${pl?esc(pl.name)+' done':'there'} on <b>${esc(mdayL(mday(rows[rows.length-1].t)))}</b>`:'already there'}${qr?` · By Quanah World's end: <b>${lvTxt(qr.level,qr.pct)}</b>`:''}`;
+  $('#roadSum').innerHTML=`At <b>${hpd.toFixed(1)}h per day</b> (${esc(hsrc)}) and <b>${fmtE(R.per30)}</b> per 30 min (${esc(R.full||R.name||R.label||'')}): ${rows.length?`${pl?esc(pl.name)+' done':'there'} on <b>${esc(mdayL(mday(rows[rows.length-1].t)))}</b>`:'already there'}${qr?` · By Quanah World's end: <b>${lvTxt(qr.level,qr.pct)}</b>`:''}`;
   $('#roadBody').innerHTML=rows.map(r=>`<tr${cp.level===r.l?' class="now"':''}><td class="num">${shortLv(r.a,r.l)} → ${r.b>=CUM[r.l-199]?r.l+1:shortLv(r.b,r.l)}${r.dbl?' <span class="tag" data-tip="From Lv.275, every 5th level needs about twice the EXP of the level before it.">2× EXP</span>':''}</td>
       <td class="r num">${fmtE(r.b-r.a)}</td><td><span class="pill ${bonusCls(r.m)}">${Math.round(r.m*100)}%</span></td><td class="r num">${fmtE(r.p30)}</td>
       <td class="hcell"><span class="hb"><i style="width:${Math.max(2,Math.round(r.h/mx*100))}%"></i></span><span class="num">${r.h<10?r.h.toFixed(1):Math.round(r.h)}h</span></td><td class="r num">${Math.round(r.cum).toLocaleString(LOC)}h</td><td class="r num${qe&&r.t>qe?' late':''}">${esc(mdayL(mday(r.t)))}</td></tr>`).join('');
@@ -1953,10 +2096,18 @@ $('#trackPop').onclick=e=>{const b=e.target.closest('[data-ask]'),a=asking;if(!b
 $('#xRate').onchange=e=>{const n=sel(),c=db.chars[n];if(!c)return;if(e.target.id==='xRateMode'){c.rateMode=e.target.value;save(true);renderExp()}if(e.target.id==='xRateMan'){const v=parseFloat(e.target.value);c.rateManual=v>0?v:null;save(true);renderExp()}if(e.target.id==='xRateMob'){c.rateMob=+e.target.value;save(true);renderExp()}};
 $('#roadPlan').onchange=e=>{S.roadPlan=e.target.value;save();renderExp()};
 $('#roadH').onchange=e=>{const v=parseFloat(e.target.value);S.roadH=v>0?v:null;save();renderExp()};
-$('#xAddPlan').onclick=()=>{const n=sel();if(!n){toast('Add a character first.');return}const cp=curPoint(n);if(!cp){toast('Add a check-in first so the plan knows where you start.');return}
-  const d=S.qwEnd||(()=>{const x=new Date(Date.now()+30*DAY);return x.toISOString().slice(0,10)})();
-  db.plans.push({id:uid(),char:n,name:nextPlanName(n),goalLevel:Math.min(300,cp.level+2),goalPct:0,deadline:d,hpd:null,startT:Date.now(),startPos:posOf(cp.level,cp.pct)});save(true);renderExp()};
+$('#xAddPlan').onclick=()=>{const n=sel();if(!n){toast('Add a character first.');return}if(!curPoint(n)){toast('Add a check-in first so the plan knows where you start.');return}
+  const pk=$('#xPlanPick');pk.hidden=!pk.hidden;$('#xAddPlan').setAttribute('aria-expanded',String(!pk.hidden));
+  pk.innerHTML=Object.entries(PTYPE).map(([k,v])=>`<button type="button" data-ptype="${k}"><b>${esc(v[0])}</b><span>${esc(v[1])}</span></button>`).join('')};
+$('#xPlanPick').onclick=e=>{const b=e.target.closest('[data-ptype]');if(!b)return;const n=sel();if(!n||!curPoint(n))return;
+  db.plans.push(newPlan(n,b.dataset.ptype));$('#xPlanPick').hidden=true;$('#xAddPlan').setAttribute('aria-expanded','false');save(true);renderExp()};
 $('#xPlans').onchange=e=>{const el=e.target,p=db.plans.find(x=>x.id===el.dataset.pid);if(!p)return;const f=el.dataset.pf;let v=el.value;
+  if(el.dataset.rf){const k=el.dataset.rk==='rateB'?'rateB':'rate',r=p[k]=p[k]||defRate(),rf=el.dataset.rf;
+    if(rf==='last'){if(v==='own'){if(r.src!=='own'){const cur=rateFrom(p.char,r,(curPoint(p.char)||{}).level);r.src='own';if(!(r.own>0)&&cur.per30)r.own=+(cur.per30/1e12).toFixed(2)}}else{r.src='runs';r.last=+v}}
+    else if(rf==='own'){const x=parseFloat(v);r.own=x>0?x:null}else r[rf]=v;
+    save(true);renderExp();return}
+  if(f==='type'){if(!PTYPE[v])return;p.type=v;planDefaults(p,p.char,recentHPD(p.char),recentPerDay(p.char));save(true);renderExp();return}
+  if(f==='expPD'){const x=parseFloat(v);p.expPD=x>0?x:null;save(true);renderExp();return}
   if(f==='goalLevel')v=Math.min(300,Math.max(201,parseInt(v)||p.goalLevel));else if(f==='goalPct')v=Math.min(99.999,Math.max(0,parseFloat(v)||0));else if(f==='hpd')v=parseFloat(v)>0?parseFloat(v):null;else if(f==='name')v=v.trim()||p.name;
   p[f]=v;save(true);renderExp()};
 $('#xPlans').onclick=e=>{const b=e.target.closest('[data-delplan]');if(!b)return;const i=db.plans.findIndex(p=>p.id===b.dataset.delplan);if(i<0)return;const[x]=db.plans.splice(i,1);save(true);renderExp();toast('Plan deleted.',()=>{db.plans.push(x);save(true);renderExp()})};
@@ -1969,7 +2120,9 @@ function expShare(){return charList().map(c=>{const n=c.name,cp=curPoint(n),R=ch
   return{name:n,worldType:WTN[wtOf(c)],world:c.ranked?c.world:null,region:c.region||null,job:c.job||null,level:cp?cp.level:null,pct:cp?+(+cp.pct).toFixed(3):null,
     expPer30MinT:r2(R.per30),expPer30MinAt100pctT:r2(R.base),monsterLevel:R.mob,levelBonusNow:cp?lvMult(cp.level,R.mob):null,rateFrom:R.label,farmHoursPerDay7d:hp!=null?+hp.toFixed(2):null,
     setups:ri.by.map(b=>({setup:b.k,runs:b.n,monsterLevel:b.mob,expPer30MinAt100pctT:r2(b.base)})),
-    plans:db.plans.filter(p=>p.char===n).map(p=>{const e=planEval(p,cp?{...cp,t:Date.now()}:null,R);return{name:p.name,goal:{level:p.goalLevel,pct:p.goalPct},deadlineUTC:p.deadline+' 23:59',plannedHoursPerDay:p.hpd||null,
+    plans:db.plans.filter(p=>p.char===n).map(p=>{const PRr=rateFrom(n,p.rate,cp&&cp.level),e=planEval(p,cp?{...cp,t:Date.now()}:null,PRr);return{name:p.name,type:(PTYPE[p.type]||PTYPE.goal)[0],
+      rateFrom:PRr.full||PRr.name,ratePer30MinT:r2(PRr.per30),rateRuns:PRr.n,expPerDayT:p.type==='expday'?p.expPD:undefined,
+      rateB:p.type==='compare'?(B=>({from:B.full||B.name,per30MinT:r2(B.per30),runs:B.n}))(rateFrom(n,p.rateB,cp&&cp.level)):undefined,goal:{level:p.goalLevel,pct:p.goalPct},deadlineUTC:p.deadline+' 23:59',plannedHoursPerDay:p.hpd||null,
       status:e&&e.st?PACE[e.st][0]:null,hoursAheadBehind:e&&e.dh!=null?+e.dh.toFixed(2):null,hoursPerDayNeeded:e&&e.needPD!=null?+e.needPD.toFixed(2):null,hoursLeft:e&&e.hoursLeft!=null?+e.hoursLeft.toFixed(1):null,expLeftT:e?r2(e.left):null}}),
     dailyCheckIns:dailyRows(n).map(([d,pt])=>({dayUTC:new Date(d).toISOString().slice(0,10),level:pt.level,pct:+(+pt.pct).toFixed(3),from:pt.src}))}})}
 
@@ -2050,7 +2203,7 @@ function shareData(){const a=analyze(),bn=id=>{const b=(db.calib.buffs||[]).find
       expGain:r2(q.expGain),expTotal:(g=>r2(g.tot))(expGained(d.start,d.end,xpFresh())),trainingShare:expGained(d.start,d.end,xpFresh()).share,expPerRun:r2(q.expPerRun),expPerHour:r2(q.expPerHour),leftEarly:q.early,party:q.party,maps:q.maps,characters:q.chars,firstLdAfterFarmMin:q.firstLd!=null?r1(q.firstLd/MIN):null,runsMissingBuffs:q.missBuff}}),
     characters:expShare(),
     lds:a.L.map(x=>({t:stamp(x.t),map:x.map||null,char:x.char||null,runLeft:x.tl!=null?mmss(x.tl*1000):null,gapMin:x._gap?r1(x._gap.wall/MIN):null,farmGapMin:x._gap?r1(x._gap.farm/MIN):null,breakInWindow:!!(x._gap&&x._gap.brk),stage:x._stage||null,flag:x._flag,atSpawnSec:x.seen??null,addedByHand:!!x.manual,shape:x.shape?x.shape.type:null,shapeCorners:x.shape?x.shape.corners:null,shapeRoundness:x.shape?x.shape.circ:null,shapeSolidity:x.shape?x.shape.sol:null})),
-    runs:SES().sort((p,q)=>p.start-q.start).map(r=>{const g=gain(r),o={start:stamp(r.start),char:r.char||null,levelStart:r.levelStart??null,levelEnd:r.level??null,min:r1(((r.end??Date.now())-r.start)/MIN),map:r.map,partial:!!r.partial,leftEarly:isEarly(r),cutAtReset:!!r.cut,startedAtReset:!!r.ds,party:r.party??null,
+    runs:SES().sort((p,q)=>p.start-q.start).map(r=>{const g=gain(r),o={start:stamp(r.start),char:r.char||null,levelStart:r.levelStart??null,levelEnd:r.level??null,min:r1(((r.end??Date.now())-r.start)/MIN),map:r.map,partial:!!r.partial,test:!counts(r)||undefined,leftEarly:counts(r)&&isEarly(r),cutAtReset:!!r.cut,startedAtReset:!!r.ds,party:r.party??null,
       expIn:r.expStart??null,expOut:r.expEnd??null,expGain:g!=null?+g.toFixed(3):null,levelUps:r.lvl||0,lds:db.lds.filter(x=>x.sid===r.id).length};
       if(r.bf)o.buffsOn=Object.entries(r.bf).filter(([,e])=>e[1]&&e[0]/e[1]>=0.5).map(([id])=>bn(id));
       if(r.buffChecked)o.buffsMissingAtCheck=(r.buffMiss||[]).map(bn);
@@ -2081,7 +2234,7 @@ idb.get('sound').then(async b=>{if(b&&await alarm.load(b)){$('#sndName').textCon
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAll()});
 window.addEventListener('resize',()=>{if(frozen)drawView(snapC)});
 window.addEventListener('beforeunload',e=>{if(active){active.end=active.last||Date.now();active=null}save(true);if(mode==='screen'){e.preventDefault();e.returnValue=''}});
-let tick=0;setInterval(()=>{const a=analyze();renderTop();renderNext(a);renderRun(a);if(++tick%10===0){if(active)save();renderStats(a);if(S.app==='exp'&&!document.hidden)renderExp();if(S.tab==='calendar'&&!document.hidden)renderCal()}
+let tick=0;setInterval(()=>{const a=analyze();renderTop();renderNext(a);renderRun(a);if(++tick%10===0){if(active)save();renderStats(a);if(S.app==='exp'&&!document.hidden&&!(()=>{const a=document.activeElement;return a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.closest('#app-exp')})())renderExp();if(S.tab==='calendar'&&!document.hidden)renderCal()}
   if(mode==='screen'&&active&&Date.now()-lastFrameT>S.exitGraceSec*1000)endRun();
   frTick();renderFarm();
   if(active&&mday(Date.now())!==mday(active.start))splitAtReset(Date.now());

@@ -139,8 +139,9 @@ td.r,th.r{text-align:right}
 .runs tr.lvup>td{background:#163828}
 .runs tr.best>td:first-child{box-shadow:inset 4px 0 0 #4da3ff}.runs tr.best:not(.lvup):not(.trun)>td{background:#142a45}
 .runs .r30{font-size:11px;color:var(--mute);margin-top:4px;font-weight:600}.runs .r30.best{color:#7dbdff;font-weight:800}
+.tag.dcnt{background:#ff9f4333;color:#ffc58a;font-weight:800}.tag.dor{background:#ff9f4326;color:#ffc58a}
 .tag.lv{background:#3ecf6a33;color:#8ff0ae}.tag.bst{background:#4da3ff33;color:#9ccdff}
-.rlegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin:0 0 10px}.rlegend span{display:inline-flex;align-items:center;gap:6px}.rlegend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.rlegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:12px;color:var(--mute);margin:0 0 10px}.rlegend .rchar{display:inline-flex;align-items:center;gap:6px;margin-right:6px;font-weight:700}.rlegend .rchar select{font-size:13px}.rlegend span{display:inline-flex;align-items:center;gap:6px}.rlegend i{width:14px;height:14px;border-radius:4px;display:inline-block}
 .runs .xraw{font-size:11px;color:var(--mute);margin-top:4px;white-space:nowrap}.runs .tsel{margin-top:4px}
 .plan .ptype{margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:13px;font-weight:700;color:var(--ink);max-width:100%}
 .plan .pdesc{margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.4}
@@ -320,7 +321,7 @@ details.howto b{color:var(--ink)}
       <div class="row"><span class="lbl" data-tip="Detected from the pink HP bars in your party list. Click to set it yourself.">Party</span><div class="seg" id="rParty"></div></div>
       <div class="row"><span class="lbl" data-tip="Opens a W- room on your Maple Farm Timer and copies its code. While your screen share works, you're the Room Host and the timer follows this run. Friends hear the loot voices, the LD alarm, one buff check at 29:40 and the WH pot. If the screen share breaks, a friend gets the crown; you take it back when it works again.">Farm Room</span><div class="frm"><button class="btn" id="bFarm">Open Room</button><span class="small" id="farmSt"></span></div></div>
     </div>
-    <div class="row"><span class="lbl" data-tip="Live status of your 30 min buffs. A cute voice tells you if one with Remind Me is missing at the check time (29:40 left), or runs out later in the run.">Buffs</span><div class="chipset" id="rBuffs"></div></div>
+    <div class="row"><span class="lbl" data-tip="Live status of your 30 min buffs. A cute voice tells you if one with Remind Me is missing at the check time (29:40 left), or runs out later in the run (not in the last 10 minutes, those are almost always false alarms).">Buffs</span><div class="chipset" id="rBuffs"></div></div>
     <div class="kv">
       <div><span class="lbl" data-tip="EXP % when you entered this run.">EXP In</span><b class="num" id="rXin">-</b></div>
       <div><span class="lbl" data-tip="EXP % right now, read from the yellow EXP bar.">EXP Now</span><b class="num" id="rXnow">-</b></div>
@@ -347,7 +348,7 @@ details.howto b{color:var(--ink)}
 </section>
 
 <section class="tab" id="t-runs" hidden>
-  <div class="rlegend"><span><i style="background:#163828;border:1px solid #2d6b4b"></i>Level up</span><span><i style="background:#142a45;box-shadow:inset 3px 0 0 #4da3ff"></i>Best EXP rate of the day</span><span><i style="background:#3a3842;border:1px solid #55515f"></i>Test (doesn't count)</span></div>
+  <div class="rlegend"><label class="rchar" data-tip="Show the runs (and that day's EXP, farm time and LDs) of one character, or all of them.">Show <select id="runChar" class="mini sel" aria-label="Character"><option value="">All characters</option></select></label><span><i style="background:#163828;border:1px solid #2d6b4b"></i>Level up</span><span><i style="background:#142a45;box-shadow:inset 3px 0 0 #4da3ff"></i>Best EXP rate of the day</span><span><i style="background:#3a3842;border:1px solid #55515f"></i>Test (doesn't count)</span></div>
   <div class="scroll"><table class="runs"><thead><tr><th data-tip="Start to end, then how long the run was. Live = still running. Partial = tracking started mid-run.">Farm Time</th><th class="c" data-tip="The map you spent the most time in.">Map</th><th class="c" data-tip="Character and level, read at the start of the run.">Char</th><th class="c">LDs</th><th class="c" data-tip="EXP % at the start and at the end. Editable.">EXP In - Out</th><th class="c" data-tip="EXP gained, counting level ups.">Gain</th><th class="c" data-tip="Party: auto-detected.
 Style: the timer preset that was on (Manual farming or TP farming).
 Test = a run that doesn't count (not in run counts, farm time, EXP rates or plans).
@@ -743,7 +744,7 @@ function updateRun(m,now){
     if(!active&&mode==='screen'){if(!live)return;if(!pfFirst||now-pfFirst.t>2000)pfFirst={t:now};if(!(lastChangeT>pfFirst.t))return;now=pfFirst.t;pfFirst=null}   // seen, and the picture moved since: it's live
     if(!active){const last=db.sessions[db.sessions.length-1];
       if(last&&last.end&&!last.cut&&!last.entr&&inW(last)&&mapTier(last.map)===mapTier(m)&&now-last.end<3*MIN&&last.end-dStart(last)<(S.sessionLen+1)*MIN){last.end=null;active=last}
-      else{missSince={};pfHist=[];uiMissSince=0;expFix=null;expOcrT=0;doorMiss=0;lastBuffT=-1e9;runCountdown();active={id:uid(),w:S.world,start:now,end:null,map:m,partial:now-capStart<8000,party:S.lastParty,tset:db.tset,buffs:null,expStart:null,expEnd:null,note:''};db.sessions.push(active)}
+      else{missSince={};pfHist=[];uiMissSince=0;expFix=null;expOcrT=0;doorMiss=0;lastBuffT=-1e9;runCountdown();active={id:uid(),w:S.world,start:now,end:null,map:m,partial:now-capStart<8000,party:S.lastParty,tset:db.tset,doors:0,buffs:null,expStart:null,expEnd:null,note:''};db.sessions.push(active)}
       save();renderAll()}
     active.last=now;tallyMap(m,now);if(mday(now)!==mday(active.start))splitAtReset(now)}
   else{mapNow=null;pfFirst=null;if(entrN===1)entrT=now;const entr=entrN>=2&&(mode!=='screen'||lastChangeT>entrT);   // the Entrance, and the picture moved since: you really left
@@ -1127,11 +1128,17 @@ function buffTick(f,fw,fh,now){const c=db.calib;if(!S.readBuffs||!c.buffArea||!c
   if(++bcyc.i>=c.buffs.length){const res=bcyc.res,cy=bcyc;buffResolve(cy,res);bcyc=null;applyBuffs(res,now,cy)}}
 // Door pot (Aurelia's Elixir): watched the whole run, because dying in Quanah World costs you.
 let doorMiss=0;
+// door pots used in TP runs (Quanah World): runs that count and have a count
+const doorRuns=a=>a.filter(r=>counts(r)&&r.tset==='tp'&&(r.w||'quanah')==='quanah'&&r.doors!=null);
+function doorStat(a){const rs=doorRuns(a);if(!rs.length)return null;const n=rs.reduce((t,r)=>t+r.doors,0),fin=rs.filter(r=>r.end),dd=new Set(rs.map(r=>mday(r.start))).size,
+    fm=fin.reduce((t,r)=>t+(r.end-r.start),0)/MIN,fn=fin.reduce((t,r)=>t+r.doors,0);   // per 30 min from finished runs only (a live run's few minutes would swing it)
+  return{n,runs:rs.length,per30:fm>=10?fn/(fm/30):null,perDay:dd?n/dd:null,days:dd}}
+const doorTxt=d=>d?`${d.n} in ${d.runs} TP run${d.runs>1?'s':''}`+(d.per30!=null?`, ${d.per30.toFixed(1)} per 30 min`:''):'none yet';
 function doorCheck(){const g=(db.calib.buffs||[]).find(b=>b.guard),h=H.door;
   if(!g||!S.doorAlarm||!active||testMode){if(h&&h.on){h.on=false;renderWarn()}doorMiss=0;return}
   if(buffOn[g.id]){doorMiss=0;active.doorSeen=true;if(h&&h.on){h.on=false;renderWarn()}return}
   if(ldActive||Date.now()-ldStartT<45000||blackSince||(H.frames&&H.frames.on))return;   // don't trust a covered or broken capture
-  if(++doorMiss>=(bLast[g.id]&&bLast[g.id].amb?3:2)){setH('door',true,[active.doorSeen?'Your door pot (Aurelia\'s Elixir) ran out!':'No door pot (Aurelia\'s Elixir) on!']);active.doorWarn=true;save()}}
+  if(++doorMiss>=(bLast[g.id]&&bLast[g.id].amb?3:2)){if(!(h&&h.on)&&active.doorSeen){active.doors=(active.doors||0)+1;slog('door pot used: #'+active.doors+' this run')}setH('door',true,[active.doorSeen?'Your door pot (Aurelia\'s Elixir) ran out!':'No door pot (Aurelia\'s Elixir) on!']);active.doorWarn=true;save()}}
 // Running out shows a yellow countdown on the icon first (its numbers say exactly when it ends), but a buff you remove
 // (or a door pot that pops) vanishes straight from bright. So a buff that's gone while the buff bar is plainly in view
 // (the buffs next to it still where they were, or the icons moved over to fill its spot) is off right away. When
@@ -1202,13 +1209,14 @@ function applyBuffs(res,now,cy){const BL=db.calib.buffs,R=cy&&cy.R?cy.R:[],used=
   const bf=active.bf=active.bf||{};
   for(const b of db.calib.buffs){const e=bf[b.id]=bf[b.id]||[0,0];e[1]++;if(buffOn[b.id])e[0]++}
   save()}
-// A Remind Me buff that was on in this run and then runs out gets one reminder (not in the last 2 minutes).
+// A Remind Me buff that was on in this run and then runs out gets one reminder, but never in the run's last 10 minutes:
+// the 30 min buffs show dim countdowns then, and those gave too many false alarms. (The door pot alarm still works.)
 // each missing buff is said once; it can be said again only after you pop it again (seen bright)
 function ranOutCheck(now){if(!S.buffRemind)return;const seen=active.bSeen=active.bSeen||{},miss=active.bMiss=active.bMiss||{},told=active.bTold=active.bTold||{};
   const bad=ldActive||now-ldStartT<45000||blackSince||(H.frames&&H.frames.on),out=[];
   for(const b of db.calib.buffs){if(!b.remind)continue;if(buffOn[b.id]){seen[b.id]=1;miss[b.id]=0;if(told[b.id]&&((bLast[b.id]&&bLast[b.id].bright)||0)>told[b.id])told[b.id]=0;continue}if(bad||!seen[b.id]||told[b.id])continue;if((miss[b.id]=(miss[b.id]||0)+1)>=(bLast[b.id]&&bLast[b.id].amb?3:2))out.push(b)}
   const ts=tStart(active),left=ts==null?null:S.sessionLen*MIN-(now-ts);
-  if(out.length&&(left==null||left>2*MIN)){for(const b of out)told[b.id]=now;const names=out.map(b=>b.name).join(', ');alarm.buffSay(out);toast('Buff missing: '+names);notify2('Buff ran out',names);save()}}
+  if(out.length&&(left==null||left>10*MIN)){for(const b of out)told[b.id]=now;const names=out.map(b=>b.name).join(', ');alarm.buffSay(out);toast('Buff missing: '+names);notify2('Buff ran out',names);save()}}
 const bIcon={};
 function buffImg(b){const k=b.id+':'+b.rgb.length;if(bIcon[k])return bIcon[k];const rgb=b64d(b.rgb),c=document.createElement('canvas');c.width=b.w;c.height=b.h;const x=c.getContext('2d'),d=x.createImageData(b.w,b.h);
   for(let i=0;i<b.w*b.h;i++){d.data[i*4]=rgb[i*3];d.data[i*4+1]=rgb[i*3+1];d.data[i*4+2]=rgb[i*3+2];d.data[i*4+3]=255}x.putImageData(d,0,0);return bIcon[k]=c.toDataURL('image/png')}
@@ -1417,7 +1425,7 @@ function showAlert(on){$('#alert').hidden=!on;clearInterval(flashT);clearTimeout
 $('#bAck').onclick=()=>{alarm.stop();showAlert(false)};
 
 /* ---------- analysis ---------- */
-function farm(a,b,skipTest){let t=0;const now=Date.now();for(const s of db.sessions){if(!inW(s)||(skipTest&&!counts(s)))continue;const lo=Math.max(a,s.start),hi=Math.min(b,s.end??now);if(hi>lo)t+=hi-lo}return t}
+function farm(a,b,skipTest,ch){let t=0;const now=Date.now();for(const s of db.sessions){if(!inW(s)||(skipTest&&!counts(s))||(ch&&s.char!==ch))continue;const lo=Math.max(a,s.start),hi=Math.min(b,s.end??now);if(hi>lo)t+=hi-lo}return t}
 const DAY=86400000,mday=t=>Math.floor(t/DAY)*DAY;   // MapleStory daily reset = 00:00 UTC
 const mdayL=d=>new Date(d).toLocaleDateString(LOC,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
 function days(){const m=new Map(),get=k=>{if(!m.has(k))m.set(k,{start:k,end:k+DAY,runs:[],test:[],lds:[]});return m.get(k)};
@@ -1509,7 +1517,7 @@ function renderRun(a){
     h+=`<span class="tag ${miss.length?'bad':'ok'}" data-tip="${esc(`${mss(S.buffCheckAt)} check: `+(miss.length?'missing '+miss.join(', '):'all buffs on'))}">${esc(mss(S.buffCheckAt))} ${miss.length?'✗':'✓'}</span>`}
   if(!BL.length)h+='<span class="small">No buff icons set up</span>';
   else if(!seen||!pipe)h+='<span class="small">Shows while capturing</span>';
-  else h+=BL.map(b=>{const on=buffOn[b.id],L=bLast[b.id]||{},left=on&&L.end>Date.now()?L.end-Date.now():0;return`<span class="tag ${left?'low':on?'ok':b.remind||b.guard?'bad':''}" data-tip="${esc(b.name+(on?(left?' is running out: '+mmss(left)+' left (read from the game)':' is on'):' is off')+(b.guard?' (watched all run)':b.remind?'':' (tracked only, no reminder)'))}">${on?'✓':'✗'} ${esc(b.name)}${left?' <b class="num">'+mmss(left)+'</b>':''}</span>`}).join('');
+  else h+=BL.map(b=>{const on=buffOn[b.id],L=bLast[b.id]||{},left=on&&L.end>Date.now()?L.end-Date.now():0;return`<span class="tag ${left?'low':on?'ok':b.remind||b.guard?'bad':''}" data-tip="${esc(b.name+(on?(left?' is running out: '+mmss(left)+' left (read from the game)':' is on'):' is off')+(b.guard?' (watched all run)':b.remind?'':' (tracked only, no reminder)'))}">${on?'✓':'✗'} ${esc(b.name)}${left?' <b class="num">'+mmss(left)+'</b>':''}</span>`+(b.guard&&r&&r.tset==='tp'&&S.world==='quanah'?`<span class="tag dcnt" data-tip="${esc(`Door pots used this run: ${r.doors||0} (each time the door alarm went off).\nToday: ${doorTxt(doorStat(SES().filter(x=>x.start>=mday(now))))}.`)}">×${r.doors||0}</span>`:'')}).join('');
   if($('#rBuffs').innerHTML!==h)$('#rBuffs').innerHTML=h;
   $('#rXin').textContent=r&&r.expStart!=null?+(+r.expStart).toFixed(3)+'%':'-';
   $('#rXnow').textContent=r&&hud.exp!=null?fmtX(hud.exp):'-';
@@ -1536,6 +1544,7 @@ function renderStats(a){
     ['Median Gap',gaps.length?hm(median(gaps.map(g=>g.wall))):'-',gaps.length?gaps.length+' gaps':'',`The middle gap between LDs, ${rl}. Half the gaps were shorter, half longer.`],
     ['Runs',runs.length,early?early+' left early':'',`30 minute runs ${rl}.\nLeft early = shorter than ${S.earlyMin} min.`],
     ['Farm Time',hm(farm(from,now,1)),'','Time spent inside Proving Fields '+rl+' (test runs left out).'],
+    ...(S.world==='quanah'?(q=>q?[['Door Pots',q.n,(q.per30!=null?q.per30.toFixed(1)+' per 30 min':'')+(q.perDay!=null&&q.days>1?' · '+q.perDay.toFixed(1)+' a day':''),`Door pots used in TP runs ${rl} (each time the door alarm went off): ${q.n} in ${q.runs} runs over ${q.days} day${q.days>1?'s':''}.`]]:[])(doorStat(runs)):[]),
     (()=>{const g=expGained(from,Infinity,xpFresh());return['EXP Gained',xpFmt(g),g.tot>0?'+'+g.tr.toFixed(2)+'% training ('+xpShare(g)+')'+xpLv(g):'',`All EXP gained ${rl} (training, dailies, Infinite Dungeon...), counting level ups.\nTraining: ${gains.length?'+'+gsum.toFixed(2)+'% in '+gains.length+' runs (+'+(gsum/gains.length).toFixed(2)+'% per run)':'none'}${g.share!=null?' = '+g.share+'% of it':''}.`]})(),
     (()=>{const c={};for(const x of L)if(x.shape)c[x.shape.type]=(c[x.shape.type]||0)+1;const k=Object.keys(c).sort((p,q)=>c[q]-c[p]);return['Shapes',k.length?k[0]:'-',k.length?k.slice(0,3).map(t=>t+' ×'+c[t]).join(', '):'',k.length?'Mini game shapes '+rl+':\n'+k.map(t=>t+': '+c[t]).join('\n'):'Mini game shapes get read during the countdown. None yet '+rl+'.']})(),
     ['First LD of the Day',fod.length?'~'+hm(median(fod)):'-',fod.length?fod.length+' days':'',`How long you usually farm before the first LD of a game day (median), ${rl}. Days reset at 00:00 UTC.`]
@@ -1556,12 +1565,15 @@ const charCell2=r=>r.char?`<div class="nw">${esc(r.char)}</div><div class="small
 const rate30=r=>{const a=runAbs(r),len=r.end?r.end-r.start:0;return a!=null&&len>=5*MIN?a/len*30*MIN:null};
 function renderRuns(){
   const D=days().reverse(),now=Date.now();let h='';
-  for(const d of D){if(!d.runs.length&&!d.test.length)continue;const runs=[...d.runs,...d.test].sort((p,q)=>q.start-p.start),nr=d.runs.length,lds=d.lds.length;
+  const cs=[...new Set(SES().map(r=>r.char).filter(Boolean))].sort(),fc=cs.includes(S.runChar)?S.runChar:'',rcSel=$('#runChar');
+  if(rcSel){const oh=`<option value="">All characters</option>`+cs.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');if(rcSel.dataset.h!==oh){rcSel.dataset.h=oh;rcSel.innerHTML=oh}rcSel.value=fc}
+  const mine=r=>!fc||r.char===fc,sid=fc?new Set(db.sessions.filter(r=>r.char===fc).map(r=>r.id)):null;
+  for(const d0 of D){const d=fc?{...d0,runs:d0.runs.filter(mine),test:d0.test.filter(mine),lds:d0.lds.filter(l=>sid.has(l.sid))}:d0;if(!d.runs.length&&!d.test.length)continue;const runs=[...d.runs,...d.test].sort((p,q)=>q.start-p.start),nr=d.runs.length,lds=d.lds.length;
     const bestR=(()=>{let b=null,bv=0,c=0;for(const r of d.runs){const v=!isEarly(r)&&!r.partial?rate30(r):null;if(v!=null){c++;if(v>bv){bv=v;b=r}}}return c>=2?b:null})();
     const gsum=runs.reduce((s,r)=>s+(gain(r)>0?gain(r):0),0);
-    h+=`<tr class="dayrow"><td colspan="10"><div class="dayline"><b>${esc(mdayL(d.start))}</b><span>${nr} run${nr===1?'':'s'}${d.test.length?` <i class="small">+ ${d.test.length} test</i>`:''}</span><span>${lds} LD${lds===1?'':'s'}</span><span>${hm(farm(d.start,d.end,1))} farmed</span>${(()=>{const g=expGained(d.start,d.end,xpFresh());return g.tot>0?`<span class="xp" data-tip="EXP that day: +${g.tr.toFixed(2)}% from training, +${g.tot.toFixed(2)}% from everything (dailies, Infinite Dungeon...).">+${g.tr.toFixed(2)}% training · +${g.tot.toFixed(2)}% total <b>(${g.share}%)</b>${xpLv(g)}</span>`:''})()}</div></td></tr>`;
+    h+=`<tr class="dayrow"><td colspan="10"><div class="dayline"><b>${esc(mdayL(d.start))}</b><span>${nr} run${nr===1?'':'s'}${d.test.length?` <i class="small">+ ${d.test.length} test</i>`:''}</span><span>${lds} LD${lds===1?'':'s'}</span><span>${hm(farm(d.start,d.end,1,fc))} farmed</span>${(()=>{const q=doorStat(d.runs);return q?`<span data-tip="Door pots used in ${q.runs} TP run${q.runs>1?'s':''} this day${q.per30!=null?', about '+q.per30.toFixed(1)+' per 30 min':''}.">${q.n} door pot${q.n===1?'':'s'}</span>`:''})()}${(()=>{const g=expGained(d.start,d.end,xpFresh(),fc);return g.tot>0?`<span class="xp" data-tip="EXP that day${fc?' ('+esc(fc)+')':''}: +${g.tr.toFixed(2)}% from training, +${g.tot.toFixed(2)}% from everything (dailies, Infinite Dungeon...).">+${g.tr.toFixed(2)}% training · +${g.tot.toFixed(2)}% total <b>(${g.share}%)</b>${xpLv(g)}</span>`:''})()}</div></td></tr>`;
     runs.forEach((r,i)=>{const len=(r.end??now)-r.start,prev=runs[i+1],brk=prev&&prev.end?r.start-prev.end:null;
-      const tags=(r.end==null?'<span class="tag ok">Live</span>':'')+(r.partial?'<span class="tag">Partial</span>':'')+(r===bestR?`<span class="tag bst" data-tip="Your best EXP rate this day: ${fmtE(rate30(r))} per 30 min.">Best Rate</span>`:'')+(r.lvl>0&&counts(r)?`<span class="tag lv">Level Up${r.lvl>1?' ×'+r.lvl:''}</span>`:'')+(!counts(r)?'<span class="tag tst" data-tip="Doesn\'t count: not in run counts, farm time, EXP rates or plans. Change Style to count it again.">Test</span>':isEarly(r)?'<span class="tag bad">Left Early</span>':'')+(r.cut?'<span class="tag" data-tip="Split at the 00:00 UTC reset. The rest of this run is in the next day.">Reset Cut</span>':'')+(r.ds?'<span class="tag" data-tip="Continued from before the 00:00 UTC reset.">After Reset</span>':'');
+      const tags=(r.end==null?'<span class="tag ok">Live</span>':'')+(r.partial?'<span class="tag">Partial</span>':'')+(r===bestR?`<span class="tag bst" data-tip="Your best EXP rate this day: ${fmtE(rate30(r))} per 30 min.">Best Rate</span>`:'')+(r.lvl>0&&counts(r)?`<span class="tag lv">Level Up${r.lvl>1?' ×'+r.lvl:''}</span>`:'')+(!counts(r)?'<span class="tag tst" data-tip="Doesn\'t count: not in run counts, farm time, EXP rates or plans. Change Style to count it again.">Test</span>':isEarly(r)?'<span class="tag bad">Left Early</span>':'')+(r.tset==='tp'&&r.doors>0?`<span class="tag dor" data-tip="Door pots used in this run (the door alarm went off ${r.doors} time${r.doors>1?'s':''}).">Door ×${r.doors}</span>`:'')+(r.cut?'<span class="tag" data-tip="Split at the 00:00 UTC reset. The rest of this run is in the next day.">Reset Cut</span>':'')+(r.ds?'<span class="tag" data-tip="Continued from before the 00:00 UTC reset.">After Reset</span>':'');
       const gv=gain(r),gn=gv==null?'-':gv>=0?'+'+gv.toFixed(2)+'%':'check';
       const sel=(f,opts)=>`<select class="mini sel" data-f="${f}" data-id="${esc(r.id)}">${opts.map(([v,l])=>`<option value="${v}"${String(r[f]??'')===String(v)?' selected':''}>${l}</option>`).join('')}</select>`;
       const rc=[!counts(r)?'trun':r.lvl>0?'lvup':'',r===bestR?'best':''].filter(Boolean).join(' '),rv=rate30(r);
@@ -1569,7 +1581,7 @@ function renderRuns(){
       <td class="c"><span class="exp"><input class="mini xs" type="number" step="0.01" data-f="expStart" data-id="${esc(r.id)}" value="${r.expStart!=null?+(+r.expStart).toFixed(3):''}" aria-label="EXP in">% - <input class="mini xs" type="number" step="0.01" data-f="expEnd" data-id="${esc(r.id)}" value="${r.expEnd!=null?+(+r.expEnd).toFixed(3):''}" aria-label="EXP out">%</span>${(()=>{const a=runAbs(r);return a!=null?`<div class="xraw num" data-tip="EXP made in this run, counting level ups.">${Math.round(a).toLocaleString(LOC)} EXP (${fmtE(a)})</div>`:''})()}</td>
       <td class="c num nw" data-tip="${(()=>{const a=runAbs(r);return a!=null?fmtE(a)+' EXP':''})()}${r.lvl?' Includes a level up.':''}">${gn}${rv!=null?`<div class="r30${r===bestR?' best':''}" data-tip="EXP per 30 minutes in this run.${r===bestR?' Best of the day.':''}">${fmtE(rv)}/30m</div>`:''}</td><td class="c">${sel('party',[['','?'],[1,'Solo'],[2,'Duo'],[3,'Trio']])}<div class="tsel">${sel('tset',[['manual','Manual'],['tp','TP'],['test','Test (don\'t count)']])}</div></td><td class="c">${buffSummary(r)}</td>
       <td class="note"><input class="mini w" data-f="note" data-id="${esc(r.id)}" value="${esc(r.note||'')}" aria-label="Note"></td><td><button class="x" data-dels="${esc(r.id)}" aria-label="Delete">×</button></td></tr>`})}
-  $('#sBody').innerHTML=h||'<tr><td colspan="10" class="empty">No runs yet. A run starts when the map name shows up.</td></tr>';
+  $('#sBody').innerHTML=h||`<tr><td colspan="10" class="empty">${fc?'No runs for '+esc(fc)+' yet.':'No runs yet. A run starts when the map name shows up.'}</td></tr>`;
 }
 function renderAll(){if(S.app==='exp')renderExp();renderProg();renderXP();const a=analyze();renderTop();renderNext(a);renderRun(a);renderStats(a);renderHistory(a);renderRuns();renderChecks();renderScores();if(S.tab==='calendar')renderCal();if(frozen)drawView(snapC)}
 
@@ -1578,6 +1590,7 @@ $('#hBody').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;cons
   toast('LD deleted.',()=>{db.lds.push(x);save(true);renderAll()})};
 $('#sBody').onclick=e=>{const b=e.target.closest('[data-dels]');if(!b)return;const i=db.sessions.findIndex(x=>x.id===b.dataset.dels);if(i<0)return;if(db.sessions[i]===active){toast('That run is still live.');return}
   const[x]=db.sessions.splice(i,1);save(true);renderAll();toast('Run deleted.',()=>{db.sessions.push(x);db.sessions.sort((p,q)=>p.start-q.start);save(true);renderAll()})};
+$('#runChar').onchange=e=>{S.runChar=e.target.value;save();renderRuns()};
 $('#sBody').onchange=e=>{const el=e.target,id=el.dataset.id,f=el.dataset.f;if(!id)return;const r=db.sessions.find(x=>x.id===id);if(!r)return;
   let v=el.value;if(f==='expStart'||f==='expEnd')v=v===''?null:parseFloat(v);else if(f==='party'){v=v===''?null:+v;r.partyManual=true}else if(f==='buffs')v=v||null;r[f]=v;save();renderAll()};
 function nowLocal(){const d=new Date();return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
@@ -1776,9 +1789,11 @@ function expTimeline(){const by={},add=(n,t,L,p)=>{if(!n||!L||p==null||!(p>=0&&p
   for(const c of db.checkins)add(c.char,c.t,c.level,c.pct);for(const o of db.expSeen||[])add(o.c,o.t,o.L,o.p);
   for(const n in by)by[n].sort((a,b)=>a.t-b.t);return by}
 let xpTL=null,xpTLt=0;
-function expGained(from,to,tl){const by=tl||xpTL;let tot=0,lv=0;for(const n in by){let hw=null;for(const o of by[n]){if(!hw){hw=o;continue}
+// only characters of the world you're looking at (Quanah vs Regular), so another world's EXP never mixes in
+const xpInW=n=>{const c=db.chars[n];return c?((c.wtype||'main')==='quanah'?'quanah':'regular')===S.world:db.sessions.some(r=>r.char===n&&inW(r))};
+function expGained(from,to,tl,ch){const by=tl||xpTL;let tot=0,lv=0;for(const n in by){if(!xpInW(n)||(ch&&n!==ch))continue;let hw=null;for(const o of by[n]){if(!hw){hw=o;continue}
     if(o.pos>hw.pos){if(o.t>=from&&o.t<to){tot+=(o.L-hw.L)*100+o.p-hw.p;lv+=o.L-hw.L}hw=o}}}
-  const tr=SES().filter(r=>r.start>=from&&r.start<to).map(gain).filter(g=>g!=null&&g>=0).reduce((a,g)=>a+g,0);tot=Math.max(tot,tr);
+  const tr=SES().filter(r=>counts(r)&&(!ch||r.char===ch)&&r.start>=from&&r.start<to).map(gain).filter(g=>g!=null&&g>=0).reduce((a,g)=>a+g,0);tot=Math.max(tot,tr);
   return{tot,tr,lv,share:tot>0?Math.round(tr/tot*100):null}}
 function xpFresh(){const now=Date.now();if(!xpTL||now-xpTLt>5000){xpTL=expTimeline();xpTLt=now}return xpTL}
 const xpLv=g=>g.lv>0?' · +'+g.lv+' Lvl':'',xpFmt=g=>g.tot>0?'+'+g.tot.toFixed(2)+'%':'-',xpShare=g=>g.share!=null?g.share+'%':'';
@@ -2175,7 +2190,7 @@ const SETS=[
     F('whRemind','WH Pot Reminder','bool',{tip:'At Time Left 15:05, a cute voice says "Repop wild hunter potion": the Wild Hunter pot (Sayram\'s Elixir), the 15-minute red pot next to your door pot. Once per run.'}),
     F('warnSound','Capture Warning','bool',{tip:'A cute voice warns you when the capture breaks: minimized, black, wrong size or blurry. The red bar shows either way.'})]],
   ['Buffs',[F('readBuffs','Detect Buffs','bool',{tip:'Looks for your 30 min buff icons every 10 seconds.'}),
-    F('buffRemind','Buff Check','bool',{tip:'At the check time (29:40 left), a cute voice tells you if a buff with Remind Me is missing. It also tells you once if one runs out later in the run.'}),
+    F('buffRemind','Buff Check','bool',{tip:'At the check time (29:40 left), a cute voice tells you if a buff with Remind Me is missing. It also tells you once if one runs out later in the run (not in the last 10 minutes).'}),
     F('buffCheckAt','Check at Time Left','mss',{tip:'When the once-per-run check happens, as Time Left (minutes:seconds). 29:40 = 20 seconds into the run.'}),
     F('buffThresh','Buff Match','num',{min:0.5,max:0.99,step:0.01,tip:'How close an icon must match to count as on (0 to 1).'})]],
   ['LD Rules',[F('world','World','sel',{opts:[['quanah','Quanah World'],['regular','Regular World']],tip:'Each world keeps its own LD rules below and its own LDs and runs. Same as the picker at the top.'}),F('s1','Stage 1 Cooldown','pair',{keys:['s1Min','s1Max'],u:'min',tip:'Shortest and longest gap expected in stage 1. These are guesses; tune them as you learn.'}),
@@ -2237,7 +2252,7 @@ function shareData(){const a=analyze(),bn=id=>{const b=(db.calib.buffs||[]).find
       expGain:r2(q.expGain),expTotal:(g=>r2(g.tot))(expGained(d.start,d.end,xpFresh())),trainingShare:expGained(d.start,d.end,xpFresh()).share,expPerRun:r2(q.expPerRun),expPerHour:r2(q.expPerHour),leftEarly:q.early,party:q.party,maps:q.maps,characters:q.chars,firstLdAfterFarmMin:q.firstLd!=null?r1(q.firstLd/MIN):null,runsMissingBuffs:q.missBuff}}),
     characters:expShare(),
     lds:a.L.map(x=>({t:stamp(x.t),map:x.map||null,char:x.char||null,runLeft:x.tl!=null?mmss(x.tl*1000):null,gapMin:x._gap?r1(x._gap.wall/MIN):null,farmGapMin:x._gap?r1(x._gap.farm/MIN):null,breakInWindow:!!(x._gap&&x._gap.brk),stage:x._stage||null,flag:x._flag,atSpawnSec:x.seen??null,addedByHand:!!x.manual,shape:x.shape?x.shape.type:null,shapeCorners:x.shape?x.shape.corners:null,shapeRoundness:x.shape?x.shape.circ:null,shapeSolidity:x.shape?x.shape.sol:null})),
-    runs:SES().sort((p,q)=>p.start-q.start).map(r=>{const g=gain(r),o={start:stamp(r.start),char:r.char||null,levelStart:r.levelStart??null,levelEnd:r.level??null,min:r1(((r.end??Date.now())-r.start)/MIN),map:r.map,partial:!!r.partial,test:!counts(r)||undefined,leftEarly:counts(r)&&isEarly(r),cutAtReset:!!r.cut,startedAtReset:!!r.ds,party:r.party??null,
+    runs:SES().sort((p,q)=>p.start-q.start).map(r=>{const g=gain(r),o={start:stamp(r.start),char:r.char||null,levelStart:r.levelStart??null,levelEnd:r.level??null,min:r1(((r.end??Date.now())-r.start)/MIN),map:r.map,partial:!!r.partial,test:!counts(r)||undefined,doorPots:r.tset==='tp'&&r.doors!=null?r.doors:undefined,leftEarly:counts(r)&&isEarly(r),cutAtReset:!!r.cut,startedAtReset:!!r.ds,party:r.party??null,
       expIn:r.expStart??null,expOut:r.expEnd??null,expGain:g!=null?+g.toFixed(3):null,levelUps:r.lvl||0,lds:db.lds.filter(x=>x.sid===r.id).length};
       if(r.bf)o.buffsOn=Object.entries(r.bf).filter(([,e])=>e[1]&&e[0]/e[1]>=0.5).map(([id])=>bn(id));
       if(r.buffChecked)o.buffsMissingAtCheck=(r.buffMiss||[]).map(bn);

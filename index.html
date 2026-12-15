@@ -1822,14 +1822,22 @@ const lastT=n=>{const p=curPoint(n);return p?p.t:0};
 // time order and add each rise (a level up counts as +100%). A wrong read that's too high only moves the gain to a
 // later time, it doesn't add to the total (the "high mark" has to be passed first). Training = the runs' own gains.
 let seenPend=null;
-function seenExp(n,L,p,now){if(!n||p==null||!(p>=0&&p<100)||!db.chars[n])return;const q=seenPend;seenPend={n,L,p,t:now};
+function seenExp(n,L,p,now){if(!n||p==null||!(p>=0&&p<100)||!db.chars[n])return;{const P=points(n).filter(x=>x.src!=='Screen'),k=P[P.length-1];if(k&&(L<k.level||L>k.level+1))return}   // level misreadconst q=seenPend;seenPend={n,L,p,t:now};
   if(!q||q.n!==n||q.L!==L||p<q.p-0.05||p>q.p+3)return;   // two reads a minute apart that agree (or creep up) before one is kept
   const A=db.expSeen=db.expSeen||[],last=A.filter(o=>o.c===n).pop();if(last&&last.L===L&&now-last.t<5*MIN&&Math.abs(last.p-q.p)<0.3)return;
   A.push({c:n,t:q.t,L,p:+q.p.toFixed(3)});if(A.length>5000)A.splice(0,A.length-5000);save()}
-function expTimeline(){const by={},add=(n,t,L,p)=>{if(!n||!L||p==null||!(p>=0&&p<=100))return;const pos=posOf(L,p);if(pos==null)return;(by[n]=by[n]||[]).push({t,L,p,pos})};
-  for(const r of db.sessions){if(r.expStart!=null)add(r.char,r.start,r.levelStart||(r.level-(r.lvl||0)),r.expStart);if(r.expEnd!=null)add(r.char,(r.end??r.last??r.start)-(r.cut?1:0),r.level,r.expEnd)}   // a half cut at the reset ends just before it
-  for(const c of db.checkins)add(c.char,c.t,c.level,c.pct);for(const o of db.expSeen||[])add(o.c,o.t,o.L,o.p);
-  for(const n in by)by[n].sort((a,b)=>a.t-b.t);return by}
+function expTimeline(){const by={},add=(n,t,L,p,tr)=>{if(!n||!L||p==null||!(p>=0&&p<=100))return;const pos=posOf(L,p);if(pos==null)return;(by[n]=by[n]||[]).push({t,L,p,pos,tr})};
+  for(const r of db.sessions){if(r.expStart!=null)add(r.char,r.start,r.levelStart||(r.level-(r.lvl||0)),r.expStart,1);if(r.expEnd!=null)add(r.char,(r.end??r.last??r.start)-(r.cut?1:0),r.level,r.expEnd,1)}   // a half cut at the reset ends just before it
+  for(const c of db.checkins)add(c.char,c.t,c.level,c.pct,c.src==='screen'?0:1);for(const o of db.expSeen||[])add(o.c,o.t,o.L,o.p,0);
+  for(const n in by)by[n]=xpClean(by[n].sort((a,b)=>a.t-b.t));return by}
+// Runs, typed check-ins and rankings are sure. A read off the screen outside a run (level text + EXP bar) can be wrong:
+// the level text can misread (285 as 289) the same way every time while the screen doesn't change. So a screen read is
+// left out when it's more than 1 level above the last sure reading before it, lower than that reading, or higher than a
+// sure reading after it (EXP never goes down).
+function xpClean(a){const out=[],suf=new Array(a.length+1).fill(Infinity);for(let i=a.length-1;i>=0;i--)suf[i]=Math.min(suf[i+1],a[i].tr?a[i].pos:Infinity);
+  let prev=null;for(let i=0;i<a.length;i++){const o=a[i];if(o.tr){prev=o;out.push(o);continue}const tol=(needAt(o.L)||0)*0.0005;   // 0.05% of the level
+    if(prev&&(o.L>prev.L+1||o.pos<prev.pos-tol))continue;if(suf[i+1]<o.pos-tol)continue;out.push(o)}
+  return out}
 let xpTL=null,xpTLt=0;
 // only characters of the world you're looking at (Quanah vs Regular), so another world's EXP never mixes in
 const xpInW=n=>{const c=db.chars[n];return c?((c.wtype||'main')==='quanah'?'quanah':'regular')===S.world:db.sessions.some(r=>r.char===n&&inW(r))};

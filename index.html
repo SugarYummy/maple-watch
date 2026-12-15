@@ -760,8 +760,11 @@ function splitAtReset(now){const k=mday(now),o=active;if(!o||mday(o.start)===k)r
 // you get sent out. So for 45 s after a run ends, the EXP text keeps being read (it's still on screen in the Entrance) and a
 // small rise goes into that run's EXP out.
 let xpSettle=null;
+// "Partial" means joined partway (the capture started right as the map showed up, so the real start isn't known).
+// But a run that went on 29.5+ min, or whose Time Left showed it started when it was first seen, was seen from the start.
+const fullSeen=r=>!!r.partial&&((r.clock!=null&&Math.abs(r.start-r.clock)<15000)||((r.end??r.last??Date.now())-r.start>=(S.sessionLen-0.5)*MIN));
 function endRun(){pfHist=[];expFix=null;doorMiss=0;if(H.door&&H.door.on){H.door.on=false;renderWarn()}uiMissSince=0;if(!active)return;
-  if(!testMode&&active.expEnd!=null)xpSettle={r:active,until:Date.now()+45000};active.end=active.last||mapSeen||Date.now();active=null;save(true);renderAll()}
+  if(!testMode&&active.expEnd!=null)xpSettle={r:active,until:Date.now()+45000};active.end=active.last||mapSeen||Date.now();if(fullSeen(active))active.partial=false;active=null;save(true);renderAll()}
 
 /* ---------- character name + level: OCR of the bottom-left "Lv.281 Aquila" (Tesseract.js) ---------- */
 let tessP=null,charBusy=false,charT=0;
@@ -839,11 +842,14 @@ function expOcrTick(f,fw,fh,now){if(xpSettle&&(active||now>xpSettle.until))xpSet
     expFix={pct:r.pct,bar,t:Date.now(),abs:r.abs};const x=+r.pct.toFixed(3);hud.exp=x;hud.expSrc='text';
     if(active&&!testMode&&Date.now()-active.start>2500){
       if(active.expStart==null)active.expStart=x;else if(!active.expOcr&&active.expStartBar&&bar!=null&&Math.abs(x-bar)<0.5){active.expStart=+(active.expStart+(x-bar)).toFixed(3);active.expStartBar=false}  // fix the bar-read start by the same amount
-      active.expOcr=true;if(expSane(active,x,Date.now())){expTake(active,x)}}
-    else if(xpSettle&&!active)settleExp(x);
+      active.expOcr=true;
+      if(r.abs!=null&&active.expEnd!=null&&x<active.expEnd&&active.expEnd-x<=0.3){active.expEnd=x;active.expOdd=null}   // exact read a bit lower: the bar read before it was too high
+      else if(expSane(active,x,Date.now())){expTake(active,x)}}
+    else if(xpSettle&&!active)settleExp(x,r.abs!=null);
   }).catch(()=>{}).finally(()=>{expOcrBusy=false})}
 // a read after the run ended: same character, and a small rise (up to +1%) or a level up right at the end
-function settleExp(x){const z=xpSettle,r=z&&z.r,c=hud.char;if(!r||Date.now()>z.until||r.expEnd==null)return;if(c&&c.name&&c.name!==r.char)return;
+function settleExp(x,exact){const z=xpSettle,r=z&&z.r,c=hud.char;if(!r||Date.now()>z.until||r.expEnd==null)return;if(c&&c.name&&c.name!==r.char)return;
+  if(exact&&x<r.expEnd&&r.expEnd-x<=0.3&&(!c||!c.level||!r.level||c.level===r.level)){slog(`EXP fixed after the run: ${r.expEnd}% was a little too high, it's ${x}%`);r.expEnd=x;r.expAfter=(r.expAfter||0)+1;save(true);renderAll();return}
   if(x>r.expEnd&&x<=r.expEnd+1&&(!c||!c.level||!r.level||c.level===r.level)){slog(`EXP after the run: ${r.expEnd}% to ${x}%`);r.expEnd=x;r.expAfter=(r.expAfter||0)+1;save(true);renderAll()}
   else if(r.level&&r.expEnd>=97&&x<3&&(!c||!c.level||c.level===r.level+1)){slog(`Level up right at the end: ${r.expEnd}% to ${x}%`);r.lvl=(r.lvl||0)+1;r.level=r.level+1;r.expEnd=x;r.expAfter=(r.expAfter||0)+1;save(true);renderAll()}}
 function acceptExp(v){if(v==null)return null;if(hud.exp==null||Math.abs(v-hud.exp)<2||(expPend!=null&&Math.abs(v-expPend)<0.3)){expPend=null;return v}expPend=v;return null}
@@ -918,7 +924,8 @@ function readTimeLeft(f,fw,fh){if(fw!==1920||fh!==1080)return null;const g=geom(
     let b1=-2,b2=-2,bd=-1;for(const t of T){let s=0;for(let i=0;i<c.length;i++)s+=c[i]*t.v[i];s/=n;if(s>b1){if(t.d!==bd)b2=b1;b1=s;bd=t.d}else if(s>b2&&t.d!==bd)b2=s}
     const sd=seg7(G,g.w,ox);if(b1<0.7)return null;if(sd>=0)dg.push(sd);else if(b1>=0.8&&b1-b2>=0.04)dg.push(bd);else return null}   // the lit segments decide; the picture match only says it's a digit
   const sec=dg[2]*10+dg[3],left=(dg[0]*10+dg[1])*60+sec;return sec>59||left>S.sessionLen*60?null:left}
-function tlTick(f,fw,fh,now){const r=active;if(!r||!r.partial||testMode||ldActive||now-ldStartT<30000||now-tlT<3000)return;tlT=now;const left=readTimeLeft(f,fw,fh);if(left==null)return;
+function tlTick(f,fw,fh,now){const r=active;if(r&&r.partial&&r.clock!=null&&fullSeen(r)){r.partial=false;slog('Time Left: this run was seen from the start');save()}
+  if(!r||!r.partial||testMode||ldActive||now-ldStartT<30000||now-tlT<3000)return;tlT=now;const left=readTimeLeft(f,fw,fh);if(left==null)return;
   const t0=now-(S.sessionLen*60-left)*1000-500,k=r._clk=r._clk||[];k.push(t0);if(k.length>5)k.shift();   // a countdown shows the second rounded up: aim for the middle of it
   const near=k.filter(x=>Math.abs(x-t0)<2500);if(near.length>=2){const c=near.sort((a,b)=>a-b)[near.length>>1];if(r.clock==null||Math.abs(r.clock-c)>1500){
     if(r.clock!=null&&Math.abs(r.clock-c)>20000){const d=Math.abs(r.clock-c)/1000;if(near.length<3)return;   // a big move needs a 3rd reading that agrees
@@ -1870,6 +1877,7 @@ function defPair(n){const by={};for(const x of runsOf(n))if(x.r.map)(by[x.r.map]
   return[defRate(),{...defRate(),style:'tp'}]}
 for(const c of Object.values(db.chars))if(c&&typeof c.rateMode==='string'&&c.rateMode.startsWith('set:')&&c.rateMode.split(' · ').length===2)c.rateMode+=' · Manual';
 for(const p of db.plans){if(!p.type)p.type='goal';if(!p.rate)p.rate=rateFromMode(db.chars[p.char])}
+{let n=0;for(const r of db.sessions)if(r.end&&fullSeen(r)){r.partial=false;n++}if(n)save(true)}   // runs marked Partial before this fix
 // farming hours from EXP position a to b, level by level (each level has its own EXP size and level bonus)
 function hrsBetween(a,b,R){if(!R||!R.base||a==null||b==null)return null;const sg=b>=a?1:-1;let lo=Math.min(a,b),hi=Math.max(a,b),h=0;
   while(lo<hi-1e-6){const L=lvOf(lo).level;if(L>=300)break;const end=Math.min(hi,CUM[L-199]);h+=(end-lo)/(R.base*2*lvMult(L,R.mob));lo=end}return sg*h}

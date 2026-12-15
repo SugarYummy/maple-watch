@@ -756,7 +756,12 @@ function splitAtReset(now){const k=mday(now),o=active;if(!o||mday(o.start)===k)r
     expStart:o.expEnd!=null?o.expEnd:hud.exp!=null?+hud.exp.toFixed(3):null,expEnd:o.expEnd??null,note:'',char:o.char,levelStart:o.level,level:o.level,lvlCk:0,buffChecked:o.buffChecked,buffMiss:o.buffMiss,last:now,
     tf:o.tf?{...o.tf}:undefined,tfT0:o.tfT0,whDone:o.whDone,wcue:o.wcue,doneSnd:o.doneSnd,bTold:o.bTold,bSeen:o.bSeen,bMiss:o.bMiss,doorWarn:o.doorWarn,doorSeen:o.doorSeen,expOcr:o.expOcr,mt:o.mt?{...o.mt}:undefined,mapK:o.mapK,mapT:o.mapT};   // the same run goes on: no skipped loot sounds, no repeated reminders
   db.sessions.push(n);active=n;save(true);renderAll();toast('Daily reset: new day started.')}
-function endRun(){pfHist=[];expFix=null;doorMiss=0;if(H.door&&H.door.on){H.door.on=false;renderWarn()}uiMissSince=0;if(!active)return;active.end=active.last||mapSeen||Date.now();active=null;save(true);renderAll()}
+// The EXP of the last few seconds (the final kills, the multi kill bonus) shows up after the last exact read, often right as
+// you get sent out. So for 45 s after a run ends, the EXP text keeps being read (it's still on screen in the Entrance) and a
+// small rise goes into that run's EXP out.
+let xpSettle=null;
+function endRun(){pfHist=[];expFix=null;doorMiss=0;if(H.door&&H.door.on){H.door.on=false;renderWarn()}uiMissSince=0;if(!active)return;
+  if(!testMode&&active.expEnd!=null)xpSettle={r:active,until:Date.now()+45000};active.end=active.last||mapSeen||Date.now();active=null;save(true);renderAll()}
 
 /* ---------- character name + level: OCR of the bottom-left "Lv.281 Aquila" (Tesseract.js) ---------- */
 let tessP=null,charBusy=false,charT=0;
@@ -827,14 +832,20 @@ function parseExpText(t,L,bar){t=(t||'').replace(/\s/g,'');const all=[...t.match
   const pcts=[[+(m[1]+'.'+m[2]),'']];if(m[1].length===2)pcts.push([+(m[1][1]+'.'+m[2]),m[1][0]]);   // a "[" can be read as a 1
   if(need)for(const[p,extra]of pcts)for(const cand of[pre+extra,pre,pre.slice(0,-1)]){if(cand.length<4)continue;const q=+cand/need*100;if(q>=0&&q<100&&Math.abs(q-p)<0.0015)return{pct:q,abs:+cand}}
   const p=pcts[0][0];return bar!=null&&Math.abs(p-bar)<0.25?{pct:p,abs:null,weak:true}:null}   // no cross-check: only a % close to the bar, and only if read the same twice
-function expOcrTick(f,fw,fh,now){if(!S.readExp||!db.calib.exp||expOcrBusy||!(active||testMode||viewOn())||ldActive)return;const iv=expFix&&now-expFix.t<30000?10000:4000;if(now-expOcrT<iv)return;
+function expOcrTick(f,fw,fh,now){if(xpSettle&&(active||now>xpSettle.until))xpSettle=null;
+  if(!S.readExp||!db.calib.exp||expOcrBusy||!(active||testMode||viewOn()||xpSettle)||ldActive)return;const iv=xpSettle?3000:expFix&&now-expFix.t<30000?10000:4000;if(now-expOcrT<iv)return;
   expOcrT=now;expOcrBusy=true;const k=[5,4,6][expScale++%3],c=expTextCanvas(f,fw,fh,k),bar=lastBarRaw,L=(active&&active.level)||(hud.char&&hud.char.level)||null;
   getTessNum().then(w=>w.recognize(c)).then(res=>{hud.expTxt=(res.data.text||'').trim();const r=parseExpText(res.data.text,L,bar);if(!r)return;if(r.weak){if(expWeak!==r.pct){expWeak=r.pct;return}}expWeak=null;
     expFix={pct:r.pct,bar,t:Date.now(),abs:r.abs};const x=+r.pct.toFixed(3);hud.exp=x;hud.expSrc='text';
     if(active&&!testMode&&Date.now()-active.start>2500){
       if(active.expStart==null)active.expStart=x;else if(!active.expOcr&&active.expStartBar&&bar!=null&&Math.abs(x-bar)<0.5){active.expStart=+(active.expStart+(x-bar)).toFixed(3);active.expStartBar=false}  // fix the bar-read start by the same amount
       active.expOcr=true;if(expSane(active,x,Date.now())){expTake(active,x)}}
+    else if(xpSettle&&!active)settleExp(x);
   }).catch(()=>{}).finally(()=>{expOcrBusy=false})}
+// a read after the run ended: same character, and a small rise (up to +1%) or a level up right at the end
+function settleExp(x){const z=xpSettle,r=z&&z.r,c=hud.char;if(!r||Date.now()>z.until||r.expEnd==null)return;if(c&&c.name&&c.name!==r.char)return;
+  if(x>r.expEnd&&x<=r.expEnd+1&&(!c||!c.level||!r.level||c.level===r.level)){slog(`EXP after the run: ${r.expEnd}% to ${x}%`);r.expEnd=x;r.expAfter=(r.expAfter||0)+1;save(true);renderAll()}
+  else if(r.level&&r.expEnd>=97&&x<3&&(!c||!c.level||c.level===r.level+1)){slog(`Level up right at the end: ${r.expEnd}% to ${x}%`);r.lvl=(r.lvl||0)+1;r.level=r.level+1;r.expEnd=x;r.expAfter=(r.expAfter||0)+1;save(true);renderAll()}}
 function acceptExp(v){if(v==null)return null;if(hud.exp==null||Math.abs(v-hud.exp)<2||(expPend!=null&&Math.abs(v-expPend)<0.3)){expPend=null;return v}expPend=v;return null}
 const fmtX=v=>v==null?'-':(hud.expSrc==='text'?v.toFixed(3):v.toFixed(2))+'%';   // 3 decimals when read from the text, 2 from the bar
 // A frozen picture (or a screenshot) gets one read of the EXP text too

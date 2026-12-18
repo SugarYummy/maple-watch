@@ -683,7 +683,10 @@ let shp=null;
 function shapeStart(rec){if(shp&&shp.ld===rec)return;shp={ld:rec,t0:Date.now(),votes:{},best:{},n:0,lastT:0}}
 function shapeTick(f,fw,fh,now){if(!shp)return;const el=now-shp.t0;if(el>22000){shapeDone();return}if(el<10500||now-shp.lastT<300)return;shp.lastT=now;
   const g=hudBox(db.calib.board||BOARD,fw,fh);if(g.w<100||g.h<100)return;const r=readShape(grabRGB(f,g.x,g.y,g.w,g.h),g.w,g.h);if(!r)return;
-  shp.n++;shp.votes[r.type]=(shp.votes[r.type]||0)+1;const b=shp.best[r.type];if(!b||r.area>b.area)shp.best[r.type]=r;if(shp.n>=12)shapeDone()}
+  shp.n++;shp.votes[r.type]=(shp.votes[r.type]||0)+1;const b=shp.best[r.type];if(!b||r.area>b.area)shp.best[r.type]=r;
+  if(shp.n>=30)shapeDone()}
+// The figure can be one basic shape, or one flat shape made of several (triangles, squares, stars, circles joined into a
+// random combo): that reads as "Odd Shape". The type read most often wins.
 function shapeDone(){const z=shp;shp=null;if(!z||!z.n)return;const type=Object.keys(z.votes).sort((a,b)=>z.votes[b]-z.votes[a])[0],b=z.best[type];
   const out={type,thumb:b.thumb,sol:+b.sol.toFixed(2),circ:+b.circ.toFixed(2),corners:b.v,samples:z.n};
   if(z.ld){z.ld.shape=out;save(true);renderAll()}else{tlog.push({shape:type,thumb:b.thumb});renderTlog()}}
@@ -1600,7 +1603,9 @@ function renderStats(a){
   ];
   $('#stats').innerHTML=tiles.map(([k,v,s,t,x])=>`<div class="st" data-tip="${esc(t)}"><span class="lbl">${k}</span><div class="v num">${esc(v)}</div><div class="s">${esc(s)}</div>${x?`<div class="s xsp">${x}</div>`:''}</div>`).join('');
 }
-const shapeCell=x=>x.shape?`<span class="shp" data-tip="${esc(x.shape.type+(x.shape.corners?' ('+x.shape.corners+' corners, roundness '+x.shape.circ+', solidity '+x.shape.sol+')':''))}"><img src="${x.shape.thumb}" alt="">${esc(x.shape.type)}</span>`:'<span class="small">-</span>';
+const shapeCell=x=>{const z=x.shape;if(!z)return'<span class="small">-</span>';
+  const tip=z.type+(z.corners?' ('+z.corners+' corners, roundness '+z.circ+', solidity '+z.sol+')':'')+(z.type==='Odd Shape'?'\nNot one basic shape: usually a random combo of triangles, squares, stars and circles joined into one figure.':'');
+  return`<span class="shp" data-tip="${esc(tip)}"><img src="${z.thumb}" alt="">${esc(z.type)}</span>`};
 function renderHistory(a){
   const rows=[...a.L].reverse().map(x=>{const st=x._stage===2?'<span class="tag s2">Stage 2</span>':x._stage===1?'<span class="tag s1">Stage 1</span>':'<span class="tag" data-tip="First LD of this red flag, so no stage yet.">First</span>';
     const brk=x._gap&&x._gap.brk?' <span class="tag" data-tip="You were out of the map for 5+ minutes during the usual LD window, so a global LD wave may have skipped you.">Break</span>':'';

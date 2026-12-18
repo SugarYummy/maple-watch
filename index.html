@@ -764,7 +764,7 @@ let xpSettle=null;
 // "Partial" means joined partway (the capture started right as the map showed up, so the real start isn't known).
 // But a run that went on 29.5+ min, or whose Time Left showed it started when it was first seen, was seen from the start.
 const fullSeen=r=>!!r.partial&&((r.clock!=null&&Math.abs(r.start-r.clock)<15000)||((r.end??r.last??Date.now())-r.start>=(S.sessionLen-0.5)*MIN));
-function endRun(){pfHist=[];expFix=null;doorMiss=0;if(H.door&&H.door.on){H.door.on=false;renderWarn()}uiMissSince=0;if(!active)return;
+function endRun(){pfHist=[];expFix=null;doorMiss=0;if(H.door&&H.door.on){H.door.on=false;renderWarn()}uiMissSince=0;if(!active)return;if(fixRunLevels())slog('A run level that skipped a level was fixed');
   if(!testMode&&active.expEnd!=null)xpSettle={r:active,until:Date.now()+45000};active.end=active.last||mapSeen||Date.now();if(fullSeen(active))active.partial=false;active=null;save(true);renderAll()}
 
 /* ---------- character name + level: OCR of the bottom-left "Lv.281 Aquila" (Tesseract.js) ---------- */
@@ -787,6 +787,11 @@ function charConfirm(nm,now){const cur=charOk(),set=n=>{try{localStorage.setItem
   if(nm===cur){charCand=null;return nm}
   if(charCand&&charCand.name===nm){charCand.n++;if(!cur&&charCand.n>=2)return set(nm);if(now-charCand.first>=60000&&charCand.n>=3){slog('character: '+(cur||'?')+' -> '+nm);return set(nm)}}
   else charCand={name:nm,first:now,n:1};return null}
+// From Lv.280 you can't skip levels: a level only goes up one at a time, when the EXP bar goes round. So once a character
+// has runs, its level comes from them, and a level text that says something else (285 read as 289) is ignored.
+function expectLv(n,exp,skip){const rs=db.sessions.filter(r=>r.char===n&&r.level&&r!==skip).sort((a,b)=>(a.end??a.last??a.start)-(b.end??b.last??b.start)),p=rs[rs.length-1];if(!p)return null;
+  return p.level+(exp!=null&&p.expEnd!=null&&exp<p.expEnd-50?1:0)}
+function guardLv(n,L,exp,skip){const e=expectLv(n,exp,skip);if(e==null)return L;if(e>=280)return e;return L<e?e:L}   // under 280: only "can't go down"
 function charTick(f,fw,fh,now){const r=active;if(!S.readChar||!db.calib.char||charBusy)return;
   const idleIv=hud.char&&(db.chars[hud.char.name]||(db.charSkip||{})[hud.char.name.toLowerCase()])?60000:20000;  // outside a run: check who's on screen now and then
   const want=testMode?now-charT>6000:!!((askVerify&&now-charT>=3000)||(charCand&&now-charT>=15000)||(r?(!r.char||(r.lvl||0)!==(r.lvlCk||0))&&(r.charTries||0)<30&&now-charT>=(charCand?15000:4000)&&now-r.start>=2500:mode==='screen'&&now-charT>=idleIv));if(!want)return;
@@ -794,7 +799,9 @@ function charTick(f,fw,fh,now){const r=active;if(!S.readChar||!db.calib.char||ch
   charT=now;charBusy=true;if(r&&!testMode)r.charTries=(r.charTries||0)+1;const c=ocrCanvas(f,hudBox(db.calib.char,fw,fh));
   getTess().then(w=>w.recognize(c)).then(res=>{const t=(res.data.text||'').trim(),m=t.match(/[LI1l]?[vV]\s*[.,:]?\s*(\d{2,3})\s*(.*)$/);hud.charTxt=t||'(nothing read)';
     const nm=m?snapName(m[2].replace(/[^A-Za-z0-9]/g,'').slice(0,13)):'';
-    if(m&&+m[1]>=1&&+m[1]<=300&&nm.length>=2){const L=+m[1],ok=charConfirm(nm,now);hud.charRead=nm;if(!ok)return;hud.char={name:ok,level:L};if(!testMode){noteChar(ok,L,r?hud.exp:expNow);if(!r)seenExp(ok,L,expNow,now)}
+    if(m&&+m[1]>=1&&+m[1]<=300&&nm.length>=2){let L=+m[1];const ok=charConfirm(nm,now);hud.charRead=nm;if(!ok)return;const Lr=L;L=r&&r.char===ok&&r.levelStart?(L===r.levelStart+(r.lvl||0)-1?L:r.levelStart+(r.lvl||0)):guardLv(ok,L,r?(r.expStart??hud.exp):expNow,r);
+      if(L!==Lr&&hud.lvMis!==Lr){hud.lvMis=Lr;slog(`Level text read ${Lr}, but ${ok} is Lv.${L}: ignored`)}
+      hud.char={name:ok,level:L};if(!testMode){noteChar(ok,L,r?hud.exp:expNow);if(!r)seenExp(ok,L,expNow,now)}
       if(r&&!testMode&&r===active){if(!r.char){r.char=ok;r.levelStart=L}r.level=L;r.lvlCk=r.lvl||0;if(lvlFix(r))slog('Level text says '+L+': a counted level up was a misread, removed');r.charTries=0;        for(const x of db.lds)if(x.sid===r.id&&!x.char)x.char=nm;save();renderAll()}}})
   .catch(e=>{hud.charTxt='Text reader error: '+e.message}).finally(()=>{charBusy=false;if(viewOn())renderScores()})}
 
@@ -835,6 +842,8 @@ function expTextCanvas(f,fw,fh,k){const g=hudBox(EXPTXT,fw,fh),d=grabRGB(f,g.x,g
 function parseExpText(t,L,bar){t=(t||'').replace(/\s/g,'');const all=[...t.matchAll(/(\d{1,2})[.,](\d{3})%/g)];if(!all.length)return null;const m=all[all.length-1],need=L?needAt(L):null,pre=t.slice(0,m.index).replace(/\D/g,'');
   const pcts=[[+(m[1]+'.'+m[2]),'']];if(m[1].length===2)pcts.push([+(m[1][1]+'.'+m[2]),m[1][0]]);   // a "[" can be read as a 1
   if(need)for(const[p,extra]of pcts)for(const cand of[pre+extra,pre,pre.slice(0,-1)]){if(cand.length<4)continue;const q=+cand/need*100;if(q>=0&&q<100&&Math.abs(q-p)<0.0015)return{pct:q,abs:+cand}}
+  // the level we think it is doesn't fit: find the level whose bar does (each level's bar is a different size)
+  for(const[p,extra]of pcts)if(p>=0.5)for(const cand of[pre+extra,pre,pre.slice(0,-1)]){if(cand.length<6)continue;for(let l=200;l<300;l++){const q=+cand/NEED[l-200]*100;if(q>=0&&q<100&&Math.abs(q-p)<0.0015)return{pct:q,abs:+cand,L:l}}}
   const p=pcts[0][0];return bar!=null&&Math.abs(p-bar)<0.25?{pct:p,abs:null,weak:true}:null}   // no cross-check: only a % close to the bar, and only if read the same twice
 function expOcrTick(f,fw,fh,now){if(xpSettle&&(active||now>xpSettle.until))xpSettle=null;
   if(!S.readExp||!db.calib.exp||expOcrBusy||!(active||testMode||viewOn()||xpSettle)||ldActive)return;const iv=xpSettle?3000:expFix&&now-expFix.t<30000&&lastBarRaw!=null?10000:4000;if(now-expOcrT<iv)return;
@@ -844,6 +853,7 @@ function expOcrTick(f,fw,fh,now){if(xpSettle&&(active||now>xpSettle.until))xpSet
     if(active&&!testMode&&Date.now()-active.start>2500){
       if(active.expStart==null)active.expStart=x;else if(!active.expOcr&&active.expStartBar&&bar!=null&&Math.abs(x-bar)<0.5){active.expStart=+(active.expStart+(x-bar)).toFixed(3);active.expStartBar=false}  // fix the bar-read start by the same amount
       active.expOcr=true;
+      if(r.L&&r.L!==active.level&&Math.abs(r.L-active.level)<=12){const was=active.level;active.level=r.L;active.levelStart=r.L-(active.lvl||0);slog(`EXP numbers say Lv.${r.L} (the run had Lv.${was}): fixed`);if(hud.char&&hud.char.name===active.char)hud.char.level=r.L;save()}
       if(r.abs!=null&&active.expEnd!=null&&x<active.expEnd&&active.expEnd-x<=0.3){active.expEnd=x;active.expOdd=null}   // exact read a bit lower: the bar read before it was too high
       else if(expSane(active,x,Date.now())){expTake(active,x)}}
     else if(xpSettle&&!active)settleExp(x,r.abs!=null);
@@ -872,6 +882,11 @@ function expTake(r,x){const e=r.expEnd;if(e!=null&&x<e-50){r.lvl=(r.lvl||0)+1;sl
 function lvlFix(r){if(!r.lvl||!r.levelStart||!r.level||r.level<r.levelStart||r.expStart==null||r.expEnd==null)return false;const n=r.level-r.levelStart;
   if(n<r.lvl&&r.expEnd>r.expStart){r.lvl=n;return true}return false}
 {let n=0;for(const r of db.sessions||[])if(lvlFix(r)){r.lvlFixed=1;n++}if(n){save(true)}}
+function fixRunLevels(){const by={};let n=0;for(const r of db.sessions||[])if(r.char&&r.level)(by[r.char]=by[r.char]||[]).push(r);
+  for(const c in by){let p=null;for(const r of by[c].sort((a,b)=>a.start-b.start)){if(p){const e=p.level+(r.expStart!=null&&p.expEnd!=null&&r.expStart<p.expEnd-50?1:0),L0=r.levelStart||(r.level-(r.lvl||0));
+      if(L0!==e&&(e>=280||L0<e)){r.levelStart=e;r.level=e+(r.lvl||0);r.lvlSkipFix=1;n++}}p=r}}
+  return n}
+if(fixRunLevels())save(true);
 // join run b onto run a (b carried on where a stopped)
 function mergeInto(a,b){a.end=b.end;a.last=b.last||b.end;if(b.doors!=null)a.doors=(a.doors||0)+b.doors;if(b.whDone)a.whDone=true;if(b.doorSeen)a.doorSeen=true;if(b.tset&&!a.tset)a.tset=b.tset;if(b.buffChecked)a.buffChecked=true;for(const k of['bTold','bSeen'])if(b[k]&&typeof b[k]==='object')a[k]=Object.assign({},b[k],a[k]||{});if(b.expEnd!=null)a.expEnd=b.expEnd;a.lvl=(a.lvl||0)+(b.lvl||0);if(b.level!=null)a.level=b.level;a.entr=b.entr;
   for(const k of['bf','pr','mt'])if(b[k]){a[k]=a[k]||{};for(const x in b[k]){const v=b[k][x],o=a[k][x];a[k][x]=Array.isArray(v)?[(o?o[0]:0)+v[0],(o?o[1]:0)+v[1]]:(o||0)+v}}

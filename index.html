@@ -874,6 +874,7 @@ function snapExpOcr(){if(!S.readExp||!db.calib.exp||!snapC.width)return;const w0
 // During a run EXP only creeps up (about 0.1% a minute). A drop, or a jump of more than 0.6% at once, is the bar being
 // read wrong (a window or effect over it): it only counts if it stays like that (a drop 60 s, a jump 30 s). A level up wraps to near 0.
 function expSane(r,x,now){const e=r.expEnd;if(e==null){r.expOdd=null;r.lvOdd=null;return true}
+  if(x<e-50&&e<90&&(r.level||0)>=280){r.lvOdd=null;return false}  // 280+: a run makes a few %, so a level up can't come from under 90% (60.667 read as 0.667)
   if(x<e-50){r.expOdd=null;const l=r.lvOdd;if(!l){r.lvOdd={t:now,v:x};return false}if(now-l.t>=20000){r.lvOdd=null;return true}return false}  // a level up has to stay low for 20 s
   r.lvOdd=null;if(x>=e-0.05&&x<=e+0.6){r.expOdd=null;return true}
   const o=r.expOdd;if(o&&Math.abs(x-o.v)<0.3){if(now-o.t>=(x<e?60000:30000)){r.expOdd=null;slog('EXP stayed at '+x+'%: kept');return true}return false}r.expOdd={v:x,t:now};return false}
@@ -889,6 +890,17 @@ function fixRunLevels(){const by={};let n=0;for(const r of db.sessions||[])if(r.
   for(const c in by){let p=null;for(const r of by[c].sort((a,b)=>a.start-b.start)){if(p){const e=p.level+(r.expStart!=null&&p.expEnd!=null&&r.expStart<p.expEnd-50?1:0),L0=r.levelStart||(r.level-(r.lvl||0));
       if(L0!==e&&(e>=280||L0<e)){r.levelStart=e;r.level=e+(r.lvl||0);r.lvlSkipFix=1;n++}}p=r}}
   return n}
+// Runs saved with a level up that can't be real (280+, started under 90%, ended lower): take the level up out. EXP out gets its
+// lost first digit back when that fits the next run's start (0.667 -> 60.667), else it's the next run's start.
+function fixFakeLvls(){let n=0;const all=(db.sessions||[]).filter(r=>r.char&&r.end).sort((a,b)=>a.start-b.start);
+  for(let i=0;i<all.length;i++){const r=all[i];if(r.lvl!==1||!(r.level>=281)||r.expStart==null||r.expEnd==null||r.expStart>=90||r.expEnd>=r.expStart-50)continue;
+    const nx=all.slice(i+1).find(o=>o.char===r.char&&o.expStart!=null);if(!nx||nx.expStart<r.expStart||nx.expStart>r.expStart+10)continue;
+    const was=r.level;let v=nx.expStart;for(let d=1;d<10;d++){const q=+(d*10+r.expEnd).toFixed(3);if(q>=r.expStart&&q<=nx.expStart+0.1&&nx.expStart-q<1)v=q}
+    r.expEnd=v;r.lvl=0;r.level=r.levelStart=was-1;r.lvlFixed=1;n++;
+    for(const o of db.expSeen||[])if(o.c===r.char&&o.t>=r.start&&o.L===was)o.L--;
+    for(const c of db.checkins||[])if(c.char===r.char&&c.src==='screen'&&c.t>=r.start&&c.level===was)c.level--}
+  return n}
+if(fixFakeLvls())save(true);
 if(fixRunLevels())save(true);
 // join run b onto run a (b carried on where a stopped)
 function mergeInto(a,b){a.end=b.end;a.last=b.last||b.end;if(b.doors!=null)a.doors=(a.doors||0)+b.doors;if(b.whDone)a.whDone=true;if(b.doorSeen)a.doorSeen=true;if(b.tset&&!a.tset)a.tset=b.tset;if(b.buffChecked)a.buffChecked=true;for(const k of['bTold','bSeen'])if(b[k]&&typeof b[k]==='object')a[k]=Object.assign({},b[k],a[k]||{});if(b.expEnd!=null)a.expEnd=b.expEnd;a.lvl=(a.lvl||0)+(b.lvl||0);if(b.level!=null)a.level=b.level;a.entr=b.entr;

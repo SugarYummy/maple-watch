@@ -1290,7 +1290,9 @@ function buffSummary(r){const L=db.calib.buffs||[];if(!r.bf)return r.buffs?esc(r
 
 /* ---------- sources ---------- */
 let tickW=null,lastTick=0;
-try{tickW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));tickW.onmessage=onTick}catch(e){setInterval(onTick,40)}
+try{tickW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));tickW.onmessage=()=>{onTick();gapTick()}}catch(e){setInterval(()=>{onTick();gapTick()},40)}
+// Chrome sends no pictures while the game's picture doesn't change or it's minimized: keep the loot / WH / end timers going
+let gapT=0;function gapTick(){const now=Date.now();if(pipe!=='frames'||mode!=='screen'||frozen||testMode||ldActive||now-gapT<250||now-lastFrameT<1000)return;gapT=now;whTick(now);timerTick(now);doneTick(now)}
 function onTick(){if(pipe!=='video'||(frozen&&mode==='video'))return;const t=performance.now();if(t-lastTick<interval()-8)return;if(video.readyState<2)return;lastTick=t;try{process(video)}catch(e){console.error(e)}
   if(mode==='video')updVbar()}
 async function pump(rd){let lastP=0;try{for(;;){const{value,done}=await rd.read();if(done)break;const t=performance.now();
@@ -1356,7 +1358,7 @@ function frConnect(){if(FR.ws&&FR.ws.readyState<=1)return;let ws;try{ws=new WebS
 function frRetry(){const d=Math.min(15000,1000*2**FR.retry++);setTimeout(()=>{if(FR.want)frConnect()},d)}
 setInterval(()=>frSend({t:'ping',c:Date.now()}),30000);
 function frMsg(m){
-  if(m.t==='pong'){const rtt=Date.now()-m.c;if(rtt<=FR.best){FR.best=rtt;FR.offset=m.s-(m.c+rtt/2)}return}
+  if(m.t==='pong'){const rtt=Date.now()-m.c;const off=m.s-(m.c+rtt/2);if(rtt<=FR.best||Math.abs(off-FR.offset)>rtt+300){FR.best=rtt;FR.offset=off}return}
   if(m.t==='welcome'){if(FR.code)frSend({t:'join',code:FR.code});else frCreate();return}
   if(m.t==='joined'){FR.code=m.code;try{sessionStorage.setItem('mw.room',m.code)}catch(e){}FR.sig='';
     const old=!/^W-/.test(m.code)?'Your room server is still the old version. Put the new server.py on it, run lobby, then open the room again.':null;

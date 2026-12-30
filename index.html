@@ -959,6 +959,13 @@ function readTimeLeft(f,fw,fh){if(fw!==1920||fh!==1080)return null;const g=geom(
     let b1=-2,b2=-2,bd=-1;for(const t of T){let s=0;for(let i=0;i<c.length;i++)s+=c[i]*t.v[i];s/=n;if(s>b1){if(t.d!==bd)b2=b1;b1=s;bd=t.d}else if(s>b2&&t.d!==bd)b2=s}
     const sd=seg7(G,g.w,ox);if(b1<0.7)return null;if(sd>=0)dg.push(sd);else if(b1>=0.8&&b1-b2>=0.04)dg.push(bd);else return null}   // the lit segments decide; the picture match only says it's a digit
   const sec=dg[2]*10+dg[3],left=(dg[0]*10+dg[1])*60+sec;return sec>59||left>S.sessionLen*60?null:left}
+// A run seen from the start counts from when the map name was noticed. If the browser hands over the picture late (Chrome on a
+// busy PC), that's seconds after the real start and every timer is late. So check it against Time Left and move it.
+let ckT=0;
+function clockTick(f,fw,fh,now){const r=active;if(!r||r.partial||r.joinCand||testMode||ldActive||now-ldStartT<30000||now-ckT<(r._ckOk?30000:1500))return;ckT=now;const left=readTimeLeft(f,fw,fh);if(left==null)return;
+  const t0=now-(S.sessionLen*60-left)*1000-500,k=r._ck=r._ck||[];k.push(t0);if(k.length>4)k.shift();const near=k.filter(x=>Math.abs(x-t0)<1500);if(near.length<3)return;r._ckOk=true;
+  const c=Math.round(near.sort((a,b)=>a-b)[near.length>>1]),d=c-dStart(r);if(Math.abs(d)<2000||Math.abs(d)>50000)return;
+  if(r.ds!=null)r.ds=c;else r.start=c;r._ck=[];slog(`run clock set from Time Left: was ${(Math.abs(d)/1000).toFixed(1)} s ${d<0?'late':'early'}`);save();renderAll()}
 function tlTick(f,fw,fh,now){const r=active;if(r&&r.partial&&r.clock!=null&&fullSeen(r)){r.partial=false;slog('Time Left: this run was seen from the start');save()}
   if(!r||!r.partial||testMode||ldActive||now-ldStartT<30000||now-tlT<3000)return;tlT=now;const left=readTimeLeft(f,fw,fh);if(left==null)return;
   const t0=now-(S.sessionLen*60-left)*1000-500,k=r._clk=r._clk||[];k.push(t0);if(k.length>5)k.shift();   // a countdown shows the second rounded up: aim for the middle of it
@@ -1040,7 +1047,7 @@ const BORD=['wap','exp50','x3','red','blue','green','gold','vip'];
 const bKey=b=>{const n=b.name||'';return /wap/i.test(n)?'wap':/50\s*%/.test(n)?'exp50':/3\s*x|x\s*3/i.test(n)?'x3':/vip/i.test(n)?'vip':/door/i.test(n)?null:/red|blue/i.test(n)&&/pot/i.test(n)?((bLast[b.id]||{}).alt?'blue':'red'):/green/i.test(n)?'green':/gold/i.test(n)?'gold':null};   // the blue pot is Red/Blue Pot's 2nd look
 const pgList=a=>a.length<2?a.join(''):a.length===2?a[0]+' and '+a[1]:a.slice(0,-1).join(', ')+', and '+a[a.length-1];
 function hudTick(f,fw,fh,now){const still=picStill(now);if(still&&!stillLog){stillLog=1;slog('picture frozen (game in the background?): waiting')}else if(!still&&stillLog){stillLog=0;slog('picture moving again')}
-  if(!still){pgTick(f,fw,fh,now);tlTick(f,fw,fh,now);joinTick(f,fw,fh,now)}whTick(now);timerTick(now);doneTick(now);frTick();
+  if(!still){pgTick(f,fw,fh,now);tlTick(f,fw,fh,now);clockTick(f,fw,fh,now);joinTick(f,fw,fh,now)}whTick(now);timerTick(now);doneTick(now);frTick();
   if(mode==='screen'&&now-lastBlankT>=2000){lastBlankT=now;if(isBlank(f))blackSince=blackSince||now;else blackSince=0}
   if(!still&&S.readExp&&db.calib.exp&&(active||testMode||viewOn())&&now-lastExpT>=2000){lastExpT=now;const raw=readExp(f,fw,fh);if(raw==null)uiMissSince=uiMissSince||now;else uiMissSince=0;lastBarRaw=raw;let v=acceptExp(raw);const fixd=v!=null&&expFix&&now-expFix.t<60000&&Math.abs(raw-expFix.bar)<1;
     if(fixd)v=expFix.pct+(raw-expFix.bar);  // the last text read, plus how far the bar moved since
@@ -1295,8 +1302,14 @@ try{tickW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(
 let gapT=0;function gapTick(){const now=Date.now();if(pipe!=='frames'||mode!=='screen'||frozen||testMode||ldActive||now-gapT<250||now-lastFrameT<1000)return;gapT=now;whTick(now);timerTick(now);doneTick(now)}
 function onTick(){if(pipe!=='video'||(frozen&&mode==='video'))return;const t=performance.now();if(t-lastTick<interval()-8)return;if(video.readyState<2)return;lastTick=t;try{process(video)}catch(e){console.error(e)}
   if(mode==='video')updVbar()}
-async function pump(rd){let lastP=0;try{for(;;){const{value,done}=await rd.read();if(done)break;const t=performance.now();
-  if(t-lastP>=interval()-8){lastP=t;if(latest)latest.close();latest=value;try{process(value)}catch(e){console.error(e)}}else value.close()}}catch(e){}}
+// Reading a Chrome video frame means fetching it from the graphics card, slow while a game keeps the card busy. So each frame is
+// fetched once into a normal canvas, and every check reads that copy.
+const frC=document.createElement('canvas'),frX=frC.getContext('2d',{willReadFrequently:true});
+const lagLog={};function lagNote(k,ms,lim){const g=lagLog[k]=lagLog[k]||{max:0,t:0};ms=Math.round(ms);if(ms>g.max)g.max=ms;if(ms>=lim&&Date.now()-g.t>60000){g.t=Date.now();slog(`slow: ${k} ${(ms/1000).toFixed(1)} s`)}}
+async function pump(rd){let lastP=0,base=Infinity;try{for(;;){const{value,done}=await rd.read();if(done)break;const t=performance.now();
+  if(t-lastP>=interval()-8){lastP=t;const w=value.displayWidth,h=value.displayHeight,off=t-value.timestamp/1000;base=Math.min(base,off);lagNote('picture',off-base,1500);
+    try{if(frC.width!==w||frC.height!==h){frC.width=w;frC.height=h}frX.drawImage(value,0,0,w,h)}finally{value.close()}latest=frC;
+    try{process(frC)}catch(e){console.error(e)}lagNote('check',performance.now()-t,1000)}else value.close()}}catch(e){}}
 async function startScreen(){
   alarm.ensure();
   let st;try{st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:30},cursor:'never'},audio:false,selfBrowserSurface:'exclude'})}
@@ -1304,6 +1317,7 @@ async function startScreen(){
   stopSource(true);stream=st;startTrack(st.getVideoTracks()[0]);
 }
 function startTrack(track){
+  alarm.warm();
   mode='screen';testMode=false;capStart=Date.now();frozen=false;lastFrameT=0;stPrev=null;lastChangeT=0;pfFirst=null;entrT=0;blackSince=0;uiMissSince=0;for(const k in H)H[k].on=false;
   track.addEventListener('ended',()=>stopSource());
   if('MediaStreamTrackProcessor'in window){try{reader=new MediaStreamTrackProcessor({track}).readable.getReader();pipe='frames';pump(reader)}catch(e){reader=null}}
@@ -1320,7 +1334,7 @@ function startImage(file){const img=new Image();img.onload=()=>{stopSource(true)
 function stopSource(silent){
   if(reader){try{reader.cancel()}catch(e){}reader=null}
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-  if(latest){try{latest.close()}catch(e){}latest=null}
+  latest=null;
   video.pause();video.srcObject=null;video.removeAttribute('src');video.load();
   if(mode==='screen')endRun();
   if(ldActive)ldEnd();
@@ -1415,9 +1429,12 @@ const alarm={ctx:null,buf:null,nodes:[],t:0,
       const g=c.createGain();g.gain.value=S.alarmVol*0.85;g.connect(c.destination);let t=c.currentTime+0.05;
       seq.forEach((k,i)=>{const p=this.pbuf[k],src=c.createBufferSource();src.buffer=p.buf;src.connect(g);src.start(t,p.a,p.d);const nx=seq[i+1];t+=p.d+(k==='miss'?0.03:k==='and'?0.02:nx==='and'?0.05:0.14)})}catch(e){slog('programs voice failed')}},
   lbuf:{},
-  async loot(i,share=false){this.ensure();const c=this.ctx;if(!c)return;if(i==='random'||i==null)i=Math.floor(Math.random()*LOOTV.length);const v=LOOTV[+i];if(!v)return;slog('loot voice '+(+i+1));if(share)frShare('loot',+i);
+  async warm(){this.ensure();const c=this.ctx;if(!c||this.warmed)return;this.warmed=true;const dec=u=>{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let j=0;j<b.length;j++)a[j]=b.charCodeAt(j);return c.decodeAudioData(a.buffer)};
+    const L=LOOTV.map((v,i)=>[this.lbuf,i,v]);for(const k in VPOOL){const B=this.vbuf[k]=this.vbuf[k]||[];VPOOL[k].forEach((v,i)=>L.push([B,i,v]))}
+    for(const[B,i,v]of L){if(!B[i])try{const b=await dec(v.u);if(!B[i])B[i]=b}catch(e){}}},
+  async loot(i,share=false){this.ensure();const c=this.ctx,q0=performance.now();if(!c)return;if(i==='random'||i==null)i=Math.floor(Math.random()*LOOTV.length);const v=LOOTV[+i];if(!v)return;slog('loot voice '+(+i+1));if(share)frShare('loot',+i);
     try{if(!this.lbuf[i]){const u=v.u,b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let j=0;j<b.length;j++)a[j]=b.charCodeAt(j);this.lbuf[i]=await c.decodeAudioData(a.buffer)}
-      const g=c.createGain();g.gain.value=S.timerVol;g.connect(c.destination);const src=c.createBufferSource();src.buffer=this.lbuf[i];src.connect(g);src.start()}catch(e){}},
+      const g=c.createGain();g.gain.value=S.timerVol;g.connect(c.destination);const src=c.createBufferSource();src.buffer=this.lbuf[i];src.connect(g);src.start();lagNote('voice',performance.now()-q0,700)}catch(e){}},
   timerSound(snd,share=false,n=0){if(snd==='chime')this.chime();else if(snd==='doorbell')this.doorbell();
     else if(snd==='spot-key')this.voice(n%2?'key':'spot',null,share);   // takes turns: spotlight first, then repress key, ...
     else if(snd==='spot'||snd==='key')this.voice(snd,null,share);else this.loot(snd,share)},
@@ -2334,7 +2351,7 @@ $('#bSndReset').onclick=async()=>{alarm.buf=null;$('#sndName').textContent='none
 function stamp(t){const d=new Date(t);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 function shareData(){const a=analyze(),bn=id=>{const b=(db.calib.buffs||[]).find(x=>x.id===id);return b?b.name:id},r1=x=>+x.toFixed(1);
   return{app:'Maple Watch',v:2,exported:stamp(Date.now()),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,
-    world:WORLDS[S.world],rules:{dayResetUTC:'00:00',stage1CooldownMin:[S.s1Min,S.s1Max],stage2CooldownMin:[S.s2Min,S.s2Max],stage2IfGapUnderMin:S.stage2Below,redFlagOverAfterFarmMin:S.flagOverMin,runMin:S.sessionLen,buffCheckAtLeft:mss(S.buffCheckAt)},soundLog:(db.soundLog||[]).slice(-40),
+    world:WORLDS[S.world],rules:{dayResetUTC:'00:00',stage1CooldownMin:[S.s1Min,S.s1Max],stage2CooldownMin:[S.s2Min,S.s2Max],stage2IfGapUnderMin:S.stage2Below,redFlagOverAfterFarmMin:S.flagOverMin,runMin:S.sessionLen,buffCheckAtLeft:mss(S.buffCheckAt)},build:'v80',browser:(navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome)\/\d+/g)||['?']).pop(),capture:{size:fW+'x'+fH,mode:pipe,checkMs:Math.round(scanMs),slowestMs:Object.fromEntries(Object.entries(lagLog).map(([k,g])=>[k,g.max]))},soundLog:(db.soundLog||[]).slice(-40),
     days:a.days.filter(d=>d.runs.length||d.lds.length).map(d=>{const q=daySum(d),r2=x=>x==null?null:+x.toFixed(3);return{dayUTC:new Date(d.start).toISOString().slice(0,10),runs:q.runs,farmMin:r1(q.farm/MIN),lds:q.lds,redFlags:q.flags,
       expGain:r2(q.expGain),expTotal:(g=>r2(g.tot))(expGained(d.start,d.end,xpFresh())),trainingShare:expGained(d.start,d.end,xpFresh()).share,expPerRun:r2(q.expPerRun),expPerHour:r2(q.expPerHour),leftEarly:q.early,party:q.party,maps:q.maps,characters:q.chars,firstLdAfterFarmMin:q.firstLd!=null?r1(q.firstLd/MIN):null,runsMissingBuffs:q.missBuff}}),
     characters:expShare(),

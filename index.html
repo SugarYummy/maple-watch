@@ -1189,27 +1189,37 @@ function buffResolve(cy,res){const L=db.calib.buffs;
   const on=[];for(const b of L){const r=res[b.id];if(!r||r.x==null)continue;const th=r.dim?DIM_TH:S.buffThresh;if(r.score>=th)on.push({r,q:(r.score-th)/(1-th)})}
   on.sort((a,b)=>b.q-a.q);const kept=[];
   for(const{r}of on){if(kept.some(k=>{const ix=Math.min(r.x+r.w,k.x+k.w)-Math.max(r.x,k.x),iy=Math.min(r.y+r.h,k.y+k.h)-Math.max(r.y,k.y);return ix>0&&iy>0&&ix*iy>0.5*Math.min(r.w*r.h,k.w*k.h)}))r.lost=true;else kept.push(r)}}
-function buffCycleStart(f,fw,fh){const c=db.calib,g=hudBox(c.buffArea,fw,fh);if(g.w<20||g.h<20)return null;const rgba=grabRGB(f,g.x,g.y,g.w,g.h),gray=new Uint8Array(g.w*g.h);
+function buffCycleStart(f,fw,fh,lite){const c=db.calib,g=hudBox(c.buffArea,fw,fh);if(g.w<20||g.h<20)return null;const rgba=grabRGB(f,g.x,g.y,g.w,g.h),gray=new Uint8Array(g.w*g.h);
   for(let i=0,j=0;j<gray.length;i+=4,j++)gray[j]=(rgba[i]*77+rgba[i+1]*150+rgba[i+2]*29)>>8;
-  const cy={g,rgba,gray,i:0,res:{},dim:{},ts:textSlots(rgba,g.w,g.h),R:null};if(cy.ts)cy.R=cy.ts.slots.map(sl=>slotRegion(cy,sl));return cy}
+  const cy={g,rgba,gray,i:0,res:{},dim:{},ts:lite?null:textSlots(rgba,g.w,g.h),R:null};if(cy.ts)cy.R=cy.ts.slots.map(sl=>slotRegion(cy,sl));return cy}
 function buffTick(f,fw,fh,now){const c=db.calib;if(!S.readBuffs||!c.buffArea||!c.buffs||!c.buffs.length)return;
   if(active&&!testMode&&tStart(active)!=null&&!active.buffChecked&&!active.pendingCheck&&S.buffRemind&&now-tStart(active)>=(S.sessionLen*60-S.buffCheckAt)*1000&&now-tStart(active)<(S.sessionLen*60-S.buffCheckAt+120)*1000&&!ldActive&&now-ldStartT>=45000){active.pendingCheck=true;if(!bcyc){lastBuffT=now;bcyc=buffCycleStart(f,fw,fh);return}}
-  if(!bcyc){if(now-lastBuffT<10000)return;lastBuffT=now;bcyc=buffCycleStart(f,fw,fh);return}
+  if(!bcyc){const w=doorLook(f,fw,fh,now);if(now-lastBuffT<10000&&!w)return;lastBuffT=now;bcyc=buffCycleStart(f,fw,fh);bcyc.fast=now-lastSlowT<10000;if(!bcyc.fast)lastSlowT=now;return}
   const b=c.buffs[bcyc.i];if(b){bcyc.res[b.id]=buffFind(bcyc,b);if(bcyc.R)bcyc.dim[b.id]=dimFind(bcyc,b)}
   if(++bcyc.i>=c.buffs.length){const res=bcyc.res,cy=bcyc;buffResolve(cy,res);bcyc=null;applyBuffs(res,now,cy)}}
 // Door pot (Aurelia's Elixir): watched the whole run, because dying in Quanah World costs you.
-let doorMiss=0;
+let doorMiss=0,doorT=0,doorLT=0,doorHunt=0,doorRest=0,lastSlowT=-1e9;
+// The door pot alone is looked for about once a second. When that doesn't fit what we know (gone, or back on), the whole buff bar
+// is read right away, again and again until it's clear. These extra reads only decide about the door pot.
+function doorLook(f,fw,fh,now){const g=db.calib.buffs.find(b=>b.guard);if(!g||!S.doorAlarm||!active||testMode||ldActive||!active.doorSeen){doorHunt=0;return false}
+  if(doorHunt){const on=!!buffOn[g.id],sure=on?((bLast[g.id]&&bLast[g.id].bright)||0)>doorHunt:!!(H.door&&H.door.on);
+    if(sure||now-doorHunt>30000){if(!sure)doorRest=now+10000;doorHunt=0;return false}return now-lastBuffT>=1000}
+  if(now<doorRest||now-doorLT<1000)return false;doorLT=now;const cy=buffCycleStart(f,fw,fh,true);if(!cy)return false;const r=buffFind(cy,g),hit=!!(r&&r.score>=S.buffThresh);
+  if(hit===!!buffOn[g.id])return false;doorHunt=now;return true}
 // door pots used in TP runs (Quanah World): runs that count and have a count
 const doorRuns=a=>a.filter(r=>counts(r)&&r.tset==='tp'&&(r.w||'quanah')==='quanah'&&r.doors!=null);
 function doorStat(a){const rs=doorRuns(a);if(!rs.length)return null;const n=rs.reduce((t,r)=>t+r.doors,0),fin=rs.filter(r=>r.end),dd=new Set(rs.map(r=>mday(r.start))).size,
     fm=fin.reduce((t,r)=>t+(r.end-r.start),0)/MIN,fn=fin.reduce((t,r)=>t+r.doors,0);   // per 30 min from finished runs only (a live run's few minutes would swing it)
   return{n,runs:rs.length,per30:fm>=10?fn/(fm/30):null,perDay:dd?n/dd:null,days:dd}}
 const doorTxt=d=>d?`${d.n} in ${d.runs} TP run${d.runs>1?'s':''}`+(d.per30!=null?`, ${d.per30.toFixed(1)} per 30 min`:''):'none yet';
+let applyT=0;
 function doorCheck(){const g=(db.calib.buffs||[]).find(b=>b.guard),h=H.door;
   if(!g||!S.doorAlarm||!active||testMode){if(h&&h.on){h.on=false;renderWarn()}doorMiss=0;return}
-  if(buffOn[g.id]){doorMiss=0;active.doorSeen=true;if(h&&h.on){h.on=false;renderWarn()}return}
+  if(buffOn[g.id]){doorMiss=0;doorT=0;active.doorSeen=true;if(h&&h.on){h.on=false;renderWarn()}return}
   if(ldActive||Date.now()-ldStartT<45000||blackSince||(H.frames&&H.frames.on))return;   // don't trust a covered or broken capture
-  if(++doorMiss>=(bLast[g.id]&&bLast[g.id].amb?3:2)){if(!(h&&h.on)&&active.doorSeen){active.doors=(active.doors||0)+1;slog('door pot used: #'+active.doors+' this run')}setH('door',true,[active.doorSeen?'Your door pot (Aurelia\'s Elixir) ran out!':'No door pot (Aurelia\'s Elixir) on!']);active.doorWarn=true;save()}}
+  const amb=bLast[g.id]&&bLast[g.id].amb,dn=applyT;if(!doorT)doorT=dn;
+  if(++doorMiss>=(amb?3:2)&&dn-doorT>=(amb?7000:1000)){   // another icon took its place: sure. Can't tell it from a window over it: 7 s first
+    if(!(h&&h.on)&&active.doorSeen){active.doors=(active.doors||0)+1;slog('door pot used: #'+active.doors+' this run')}setH('door',true,[active.doorSeen?'Your door pot (Aurelia\'s Elixir) ran out!':'No door pot (Aurelia\'s Elixir) on!']);active.doorWarn=true;save()}}
 // Running out shows a yellow countdown on the icon first (its numbers say exactly when it ends), but a buff you remove
 // (or a door pot that pops) vanishes straight from bright. So a buff that's gone while the buff bar is plainly in view
 // (the buffs next to it still where they were, or the icons moved over to fill its spot) is off right away. When
@@ -1221,6 +1231,8 @@ function cdNearEnd(b,L,now){const cd=Math.min(b.cdAt||599,900)*1000,dur=Math.min
 // its countdown is over: gone now means it ran out
 function cdOver(b,L,now){return !!((L.end&&now>=L.end-2000)||(L.cdStart&&now>=L.cdStart+Math.min(b.cdAt||599,900)*1000))}
 // an icon's frame (dark outline all the way round) where this icon was: something sits in its spot now
+// a frame with a picture in it: a plain dark window over the bar isn't an icon
+function iconAt(cy,p){if(!frameAt(cy,p))return false;const W=cy.g.w,A=cy.rgba,x0=p.x-cy.g.x-4,y0=p.y-cy.g.y-3;let d=0,t=0;for(let y=y0+5;y<y0+39;y+=2)for(let x=x0+5;x<x0+38;x+=2){const i=(y*W+x)*4;t++;if(A[i]+A[i+1]+A[i+2]<220)d++}return d/t<0.75}
 function frameAt(cy,p){if(!cy||!cy.rgba||!p)return false;const W=cy.g.w,H=cy.g.h,A=cy.rgba,x0=p.x-cy.g.x-4,y0=p.y-cy.g.y-3,x1=x0+43,y1=y0+44;
   if(x0<1||y0<1||x1+1>=W||y1+1>=H)return false;const dk=(x,y)=>{const i=(y*W+x)*4;return A[i]+A[i+1]+A[i+2]<170},d3=(x,y,h)=>h?dk(x-1,y)||dk(x,y)||dk(x+1,y):dk(x,y-1)||dk(x,y)||dk(x,y+1);let n=0,t=0;
   for(let y=y0+2;y<y1-1;y++){t+=2;n+=d3(x0,y,1)+d3(x1,y,1)}for(let x=x0+2;x<x1-1;x++){t+=2;n+=d3(x,y0,0)+d3(x,y1,0)}return n/t>=0.8}
@@ -1261,20 +1273,23 @@ function applyBuffs(res,now,cy){const BL=db.calib.buffs,R=cy&&cy.R?cy.R:[],used=
           L.pend={e,t:now,s:sl.s,x:sl.exact}}}}
     let on=seen;if(!on&&was){const last=Math.max(L.bright||0,L.cdT||0),near=L.pos&&BL.some(o=>o!==b&&stay.has(o.id)&&bLast[o.id].pos&&Math.hypot(bLast[o.id].pos.x-L.pos.x,bLast[o.id].pos.y-L.pos.y)<=150);
       if(L.end&&now<L.end+3000)on=true;   // its countdown said it still has time
+      else if(b.guard&&iconAt(cy,L.pos)){on=false;L.amb=0}
+      else if(b.guard&&covered&&L.pos&&[[45,0],[-45,0],[0,-52],[0,52]].some(([x,y])=>iconAt(cy,{x:L.pos.x+x,y:L.pos.y+y}))){on=false;L.amb=1}
       else if(covered)on=now-last<3*MIN;   // a window over the whole bar
       else if(!b.guard&&cdHold(b,L,now)&&!(shifted&&cdNearEnd(b,L,now)))on=true;   // in its last 10 minutes: a dim countdown icon we couldn't read (or that slid over), even if the bar shifted (unless it's in its very last minute: then it ran out)
       else if(shifted||(b.guard&&frameAt(cy,L.pos))){on=false;L.amb=0}   // the icons moved over into its spot (for the door pot: another icon sits there now): removed, popped or ran out
       else if(!cdOver(b,L,now)&&(gone>=2||(L.pos&&still.some(o=>o.id!==b.id&&Math.abs(o.y-L.pos.y)<12&&o.x<L.pos.x-10)))){on=now-last<3*MIN;L.amb=0}   // a window over part of the bar
-      else if(near){on=false;L.amb=1}   // the bar is in view, it's not there, and it's not running out yet: removed (or covered, can't tell: one more check first)
+      else if(near||(b.guard&&L.pos&&[[45,0],[-45,0],[0,-52],[0,52]].some(([x,y])=>iconAt(cy,{x:L.pos.x+x,y:L.pos.y+y})))){on=false;L.amb=1}   // the bar is in view, it's not there, and it's not running out yet: removed (or covered, can't tell: one more check first)
       else on=now-last<60000}   // can't tell: give it a minute
     if(was&&!on)L.offT=now;buffOn[b.id]=on;
     if(r){r.hid=on&&!seen;r.left=L.end&&L.end>now?L.end-now:null;r.cdTxt=sl&&sl.txt||null;r.estLeft=!r.left&&L.fresh&&b.dur?L.fresh+b.dur*1000-now:null}}
   if(learn)save();
-  doorCheck();
+  applyT=now;doorCheck();
   if(viewOn())renderScores();
   if(!active||testMode)return;
   if(active.pendingCheck){active.pendingCheck=false;active.buffChecked=true;const told=active.bTold||{},miss=db.calib.buffs.filter(b=>b.remind&&!buffOn[b.id]);active.buffMiss=miss.map(b=>b.id);const say=miss.filter(b=>!told[b.id]);
     alarm.buffSay(say);if(say.length){const names=say.map(b=>b.name).join(', ');toast('Buff up! Missing: '+names);notify2('Buff up! Missing',names)}else toast('Buff up! New run, refresh your buffs');save()}
+  if(cy&&cy.fast)return;
   ranOutCheck(now);
   if(now-active.start<15000||ldActive||now-ldStartT<45000)return;
   const bf=active.bf=active.bf||{};
@@ -2351,7 +2366,7 @@ $('#bSndReset').onclick=async()=>{alarm.buf=null;$('#sndName').textContent='none
 function stamp(t){const d=new Date(t);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 function shareData(){const a=analyze(),bn=id=>{const b=(db.calib.buffs||[]).find(x=>x.id===id);return b?b.name:id},r1=x=>+x.toFixed(1);
   return{app:'Maple Watch',v:2,exported:stamp(Date.now()),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,
-    world:WORLDS[S.world],rules:{dayResetUTC:'00:00',stage1CooldownMin:[S.s1Min,S.s1Max],stage2CooldownMin:[S.s2Min,S.s2Max],stage2IfGapUnderMin:S.stage2Below,redFlagOverAfterFarmMin:S.flagOverMin,runMin:S.sessionLen,buffCheckAtLeft:mss(S.buffCheckAt)},build:'v80',browser:(navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome)\/\d+/g)||['?']).pop(),capture:{size:fW+'x'+fH,mode:pipe,checkMs:Math.round(scanMs),slowestMs:Object.fromEntries(Object.entries(lagLog).map(([k,g])=>[k,g.max]))},soundLog:(db.soundLog||[]).slice(-40),
+    world:WORLDS[S.world],rules:{dayResetUTC:'00:00',stage1CooldownMin:[S.s1Min,S.s1Max],stage2CooldownMin:[S.s2Min,S.s2Max],stage2IfGapUnderMin:S.stage2Below,redFlagOverAfterFarmMin:S.flagOverMin,runMin:S.sessionLen,buffCheckAtLeft:mss(S.buffCheckAt)},build:'v81',browser:(navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome)\/\d+/g)||['?']).pop(),capture:{size:fW+'x'+fH,mode:pipe,checkMs:Math.round(scanMs),slowestMs:Object.fromEntries(Object.entries(lagLog).map(([k,g])=>[k,g.max]))},soundLog:(db.soundLog||[]).slice(-40),
     days:a.days.filter(d=>d.runs.length||d.lds.length).map(d=>{const q=daySum(d),r2=x=>x==null?null:+x.toFixed(3);return{dayUTC:new Date(d.start).toISOString().slice(0,10),runs:q.runs,farmMin:r1(q.farm/MIN),lds:q.lds,redFlags:q.flags,
       expGain:r2(q.expGain),expTotal:(g=>r2(g.tot))(expGained(d.start,d.end,xpFresh())),trainingShare:expGained(d.start,d.end,xpFresh()).share,expPerRun:r2(q.expPerRun),expPerHour:r2(q.expPerHour),leftEarly:q.early,party:q.party,maps:q.maps,characters:q.chars,firstLdAfterFarmMin:q.firstLd!=null?r1(q.firstLd/MIN):null,runsMissingBuffs:q.missBuff}}),
     characters:expShare(),
